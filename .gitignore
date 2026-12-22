@@ -1,0 +1,76 @@
+# ---------------------------------------------------------------- Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# ---------------------------------------------------------------- IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+# ---------------------------------------------------------------- VS Code / Cursor
+.vscode/*
+!.vscode/extensions.json
+
+# ---------------------------------------------------------------- Eclipse / STS
+.apt_generated/
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache/
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+# ---------------------------------------------------------------- NetBeans
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+# ---------------------------------------------------------------- OS
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+$RECYCLE.BIN/
+
+# ---------------------------------------------------------------- 로그·임시 파일
+logs/
+*.log
+*.tmp
+*.swp
+*~
+HELP.md
+
+# ---------------------------------------------------------------- 비밀 값 (절대 커밋하지 않음)
+# API 키, OAuth 비밀, DB 비밀번호는 아래 파일이나 환경 변수에 둡니다
+.env
+.env.*
+!.env.example
+src/main/resources/application-secret.yml
+src/main/resources/application-*-secret.yml
+*.pem
+*.key
+*.p12
+*.jks
+
+# ---------------------------------------------------------------- 로컬 데이터
+# compose.yaml의 MySQL 데이터를 폴더로 남길 때
+.docker-data/
+
+# ---------------------------------------------------------------- 문서 작업 중 생기는 파일
+# Excel·Word를 열어 둘 때 생기는 잠금 파일
+~$*
+
+# ---------------------------------------------------------------- Claude Code 개인 설정
+.claude/settings.local.json

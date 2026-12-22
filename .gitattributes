@@ -1,0 +1,20 @@
+# 줄 끝 문자를 LF로 통일합니다.
+# Windows와 macOS 팀원이 섞여 있으면 줄 끝 차이만으로 파일 전체가 바뀐 것처럼 보이고 충돌이 납니다.
+* text=auto eol=lf
+
+# Windows 전용 스크립트는 CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Gradle wrapper 실행 파일은 LF (CRLF면 macOS·Linux·CI에서 실행되지 않음)
+gradlew text eol=lf
+
+# 바이너리
+*.jar binary
+*.xlsx binary
+*.docx binary
+*.pdf binary
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary

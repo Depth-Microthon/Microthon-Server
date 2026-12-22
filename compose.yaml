@@ -1,0 +1,17 @@
+# 로컬 개발용 MySQL. ./gradlew bootRun 하면 Spring Boot가 자동으로 띄우고 연결합니다.
+# 계정은 로컬 전용 값입니다. 운영 비밀번호를 여기에 쓰지 않습니다.
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: microthon
+      MYSQL_USER: microthon
+      MYSQL_PASSWORD: microthon
+      MYSQL_ROOT_PASSWORD: root
+      TZ: Asia/Seoul
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    ports:
+      # 호스트 포트를 비워 두면 빈 포트를 자동으로 씀 (PC에 설치된 MySQL 3306과 충돌 방지)
+      - "3306"
