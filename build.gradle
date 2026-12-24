@@ -59,6 +59,12 @@ dependencies {
     testCompileOnly 'org.projectlombok:lombok'
     testAnnotationProcessor 'org.projectlombok:lombok'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // 테스트 실행 시에도 Docker Compose 사용
+    testRuntimeOnly 'org.springframework.boot:spring-boot-docker-compose'
+
+    // Resend
+    implementation 'com.resend:resend-java:4.31.0'
 }
 
 tasks.withType(JavaCompile).configureEach {
