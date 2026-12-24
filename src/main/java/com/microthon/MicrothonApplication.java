@@ -8,7 +8,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class MicrothonApplication {
 
   public static void main(String[] args) {
-    // 서버 시간대는 한국 시간으로 고정 (협업 규약 8장)
+    // 서버 시간대를 한국 시간으로 고정
     TimeZone.setDefault(TimeZone.getTimeZone("Asia/Seoul"));
     SpringApplication.run(MicrothonApplication.class, args);
   }
