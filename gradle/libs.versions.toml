@@ -1,6 +1,6 @@
 # 마이크로톤 서버 버전 목록
 # 버전은 이 파일에서만 바꿉니다. build.gradle에 버전 숫자를 직접 쓰지 않습니다.
-# Spring Boot가 관리하는 라이브러리(JPA, Flyway, MySQL 드라이버, Lombok, Testcontainers, JUnit 등)는
+# Spring Boot가 관리하는 라이브러리(JPA, MySQL 드라이버, Lombok, Testcontainers, JUnit 등)는
 # Boot 버전을 따라가므로 여기에 적지 않습니다.
 # Gradle 버전은 gradle/wrapper/gradle-wrapper.properties에 있습니다.
 

@@ -1,14 +1,8 @@
 spring:
   application:
     name: microthon
-
   profiles:
     default: local
-
-  docker:
-    compose:
-      skip:
-        in-tests: false
 
   jpa:
     open-in-view: false
@@ -34,16 +28,3 @@ management:
     web:
       exposure:
         include: health
-
-# Resend API Key 예시
-resend:
-  api-key: ${RESEND_API_KEY}
-  from-email: "Microthon <noreply@mail.microthon.co.kr>"
-
-# Microthon 이메일 설정
-microthon:
-  email:
-    # 이메일 상단 로고 이미지의 공개 HTTPS 주소
-    logo-url: "https://res.cloudinary.com/s0lkdc5c/image/upload/f_auto,q_auto/Microthon"
-    support-email: support@microthon.co.kr      # 문의 접수 관련 이메일 주소는 일단 임의로 넣어둠
-    allowed-link-hosts: microthon.co.kr
