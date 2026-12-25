@@ -72,6 +72,22 @@ public class LoginSession extends BaseCreatedTimeEntity {
     return session;
   }
 
+  public boolean isActive(LocalDateTime now) {
+    return revokedAt == null && now.isBefore(expiresAt);
+  }
+
+  /** 접속 시각 기록. 로그인 유지면 만료 시각도 늘림 */
+  public void access(LocalDateTime now) {
+    lastAccessedAt = now;
+    if (keepLoggedIn) {
+      expiresAt = now.plus(KEEP_VALIDITY);
+    }
+  }
+
+  public void revoke(LocalDateTime now) {
+    revokedAt = now;
+  }
+
   private static String truncate(String userAgent) {
     return userAgent == null || userAgent.length() <= USER_AGENT_LENGTH
         ? userAgent

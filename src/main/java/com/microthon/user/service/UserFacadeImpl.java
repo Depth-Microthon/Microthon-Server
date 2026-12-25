@@ -4,6 +4,7 @@ import com.microthon.global.error.BusinessException;
 import com.microthon.user.entity.TermsAgreement;
 import com.microthon.user.entity.TermsType;
 import com.microthon.user.entity.User;
+import com.microthon.user.entity.UserStatus;
 import com.microthon.user.error.UserErrorCode;
 import com.microthon.user.provided.UserFacade;
 import com.microthon.user.repository.TermsAgreementRepository;
@@ -12,6 +13,7 @@ import java.time.LocalDateTime;
 import java.util.Arrays;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +24,7 @@ public class UserFacadeImpl implements UserFacade {
 
   private final UserRepository userRepository;
   private final TermsAgreementRepository termsAgreementRepository;
+  private final PasswordEncoder passwordEncoder;
 
   @Override
   public Long createUser(
@@ -33,6 +36,29 @@ public class UserFacadeImpl implements UserFacade {
                 userId, type, type != TermsType.MARKETING || marketingAgreed, now))
         .forEach(termsAgreementRepository::save);
     return userId;
+  }
+
+  /** 실패 횟수는 오류가 나도 저장해야 하므로 되돌리지 않음 */
+  @Override
+  @Transactional(noRollbackFor = BusinessException.class)
+  public Long checkLogin(String email, String password, LocalDateTime now) {
+    User user =
+        userRepository
+            .findByEmailForUpdate(email)
+            .filter(found -> found.getStatus() == UserStatus.ACTIVE)
+            .orElseThrow(() -> new BusinessException(UserErrorCode.LOGIN_FAILED));
+    if (user.isLoginLocked(now)) {
+      throw new BusinessException(UserErrorCode.LOGIN_LOCKED);
+    }
+    if (!passwordEncoder.matches(password, user.getPasswordHash())) {
+      user.addLoginFailure(now);
+      if (user.isLoginLocked(now)) {
+        throw new BusinessException(UserErrorCode.LOGIN_LOCKED);
+      }
+      throw new BusinessException(UserErrorCode.LOGIN_FAILED);
+    }
+    user.resetLoginFailure();
+    return user.getId();
   }
 
   /** 같은 이메일로 동시에 가입하면 하나만 성공 */
