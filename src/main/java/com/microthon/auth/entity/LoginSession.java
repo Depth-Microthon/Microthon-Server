@@ -18,10 +18,10 @@ import lombok.NoArgsConstructor;
 /** 기기별 로그인 상태 */
 @Entity
 @Table(
-  name = "login_session",
-  uniqueConstraints =
-  @UniqueConstraint(name = "uk_login_session_token_hash", columnNames = "token_hash"),
-  indexes = @Index(name = "idx_login_session_user_id", columnList = "user_id"))
+    name = "login_session",
+    uniqueConstraints =
+        @UniqueConstraint(name = "uk_login_session_token_hash", columnNames = "token_hash"),
+    indexes = @Index(name = "idx_login_session_user_id", columnList = "user_id"))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class LoginSession extends BaseCreatedTimeEntity {
@@ -29,8 +29,7 @@ public class LoginSession extends BaseCreatedTimeEntity {
   /** 로그인 유지를 선택했을 때의 유효 기간 */
   public static final Duration KEEP_VALIDITY = Duration.ofDays(30);
 
-  /** 로그인 유지를 선택하지 않았을 때의 유효 기간 */
-  /** 서버는 브라우저 종료를 알 수 없어 1일로 임의 설정함.*/
+  /** 로그인 유지를 선택하지 않았을 때의 유효 기간 , 서버는 브라우저 종료를 알 수 없어 1일로 임의 설정함. */
   public static final Duration DEFAULT_VALIDITY = Duration.ofDays(1);
 
   private static final int USER_AGENT_LENGTH = 255;
@@ -62,7 +61,7 @@ public class LoginSession extends BaseCreatedTimeEntity {
   private LocalDateTime revokedAt;
 
   public static LoginSession create(
-    Long userId, String tokenHash, boolean keepLoggedIn, String userAgent, LocalDateTime now) {
+      Long userId, String tokenHash, boolean keepLoggedIn, String userAgent, LocalDateTime now) {
     LoginSession session = new LoginSession();
     session.userId = userId;
     session.tokenHash = tokenHash;
@@ -75,7 +74,7 @@ public class LoginSession extends BaseCreatedTimeEntity {
 
   private static String truncate(String userAgent) {
     return userAgent == null || userAgent.length() <= USER_AGENT_LENGTH
-      ? userAgent
-      : userAgent.substring(0, USER_AGENT_LENGTH);
+        ? userAgent
+        : userAgent.substring(0, USER_AGENT_LENGTH);
   }
 }

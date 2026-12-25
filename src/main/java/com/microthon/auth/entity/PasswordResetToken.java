@@ -17,10 +17,10 @@ import lombok.NoArgsConstructor;
 /** 비밀번호 재설정 링크. 이메일당 하나만 유효 */
 @Entity
 @Table(
-  name = "password_reset_token",
-  uniqueConstraints =
-  @UniqueConstraint(name = "uk_password_reset_token_token_hash", columnNames = "token_hash"),
-  indexes = @Index(name = "idx_password_reset_token_email", columnList = "email"))
+    name = "password_reset_token",
+    uniqueConstraints =
+        @UniqueConstraint(name = "uk_password_reset_token_token_hash", columnNames = "token_hash"),
+    indexes = @Index(name = "idx_password_reset_token_email", columnList = "email"))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class PasswordResetToken {
@@ -54,7 +54,7 @@ public class PasswordResetToken {
   private boolean invalidated;
 
   public static PasswordResetToken create(
-    Long userId, String email, String tokenHash, LocalDateTime now) {
+      Long userId, String email, String tokenHash, LocalDateTime now) {
     PasswordResetToken token = new PasswordResetToken();
     token.userId = userId;
     token.email = email;
