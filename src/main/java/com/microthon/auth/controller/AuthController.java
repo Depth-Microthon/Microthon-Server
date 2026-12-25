@@ -4,12 +4,21 @@ import com.microthon.auth.dto.EmailVerificationConfirmRequest;
 import com.microthon.auth.dto.EmailVerificationConfirmResponse;
 import com.microthon.auth.dto.EmailVerificationRequest;
 import com.microthon.auth.dto.EmailVerificationResponse;
+import com.microthon.auth.dto.SignupRequest;
+import com.microthon.auth.dto.SignupResponse;
 import com.microthon.auth.service.EmailVerificationService;
+import com.microthon.auth.service.LoginResult;
+import com.microthon.auth.service.SignupService;
+import com.microthon.global.security.LoginCookie;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -19,6 +28,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
   private final EmailVerificationService emailVerificationService;
+  private final SignupService signupService;
+  private final LoginCookie loginCookie;
 
   @Operation(summary = "회원가입 인증 코드 발송")
   @PostMapping("/email-verifications")
@@ -32,5 +43,17 @@ public class AuthController {
   public EmailVerificationConfirmResponse confirmVerificationCode(
       @Valid @RequestBody EmailVerificationConfirmRequest request) {
     return emailVerificationService.confirmCode(request.email(), request.code());
+  }
+
+  @Operation(summary = "가입하고 바로 로그인")
+  @PostMapping("/signup")
+  public ResponseEntity<SignupResponse> signup(
+      @Valid @RequestBody SignupRequest request,
+      @Parameter(hidden = true) @RequestHeader(value = HttpHeaders.USER_AGENT, required = false)
+          String userAgent) {
+    LoginResult result = signupService.signup(request, userAgent);
+    return ResponseEntity.ok()
+        .header(HttpHeaders.SET_COOKIE, loginCookie.create(result.token(), false).toString())
+        .body(new SignupResponse(result.userId()));
   }
 }

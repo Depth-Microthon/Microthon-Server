@@ -92,4 +92,9 @@ public class EmailVerification {
     verifiedAt = now;
     verifiedExpiresAt = now.plus(VERIFIED_VALIDITY);
   }
+
+  /** 인증을 마쳤고 가입 기한이 남았는지 확인 */
+  public boolean isSignupAvailable(LocalDateTime now) {
+    return verifiedExpiresAt != null && now.isBefore(verifiedExpiresAt);
+  }
 }
