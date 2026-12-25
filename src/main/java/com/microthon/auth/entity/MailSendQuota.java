@@ -9,6 +9,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import lombok.AccessLevel;
@@ -26,6 +27,11 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class MailSendQuota {
+  /** 하루에 보낼 수 있는 횟수 */
+  public static final int DAILY_LIMIT = 5;
+
+  /** 다시 보낼 수 있을 때까지의 시간 */
+  public static final Duration RESEND_INTERVAL = Duration.ofSeconds(60);
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -56,5 +62,18 @@ public class MailSendQuota {
     quota.sendCount = 1;
     quota.lastSentAt = sentAt;
     return quota;
+  }
+
+  public LocalDateTime getResendAvailableAt() {
+    return lastSentAt.plus(RESEND_INTERVAL);
+  }
+
+  public boolean isLimitReached() {
+    return sendCount >= DAILY_LIMIT;
+  }
+
+  public void addSend(LocalDateTime sentAt) {
+    sendCount++;
+    lastSentAt = sentAt;
   }
 }

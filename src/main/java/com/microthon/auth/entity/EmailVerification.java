@@ -61,4 +61,9 @@ public class EmailVerification {
     verification.expiresAt = now.plus(CODE_VALIDITY);
     return verification;
   }
+
+  /** 더 이상 쓸 수 없게 함 */
+  public void invalidate() {
+    invalidated = true;
+  }
 }
