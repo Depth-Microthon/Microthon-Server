@@ -14,4 +14,9 @@ public class StubAuthMailSender implements AuthMailSender {
   public void sendSignupCode(String email, String code) {
     log.info("[가짜 메일] {} 인증 코드: {}", email, code);
   }
+
+  @Override
+  public void sendPasswordReset(String email, String token) {
+    log.info("[가짜 메일] {} 비밀번호 재설정 토큰: {}", email, token);
+  }
 }

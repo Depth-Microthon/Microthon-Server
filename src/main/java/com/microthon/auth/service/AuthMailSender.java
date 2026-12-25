@@ -4,4 +4,6 @@ package com.microthon.auth.service;
 public interface AuthMailSender {
 
   void sendSignupCode(String email, String code);
+
+  void sendPasswordReset(String email, String token);
 }

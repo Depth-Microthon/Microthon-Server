@@ -42,6 +42,14 @@ public class LoginSessionService implements LoginUserResolver {
     findActive(token, now).ifPresent(session -> session.revoke(now));
   }
 
+  /** 모든 기기에서 로그아웃 */
+  public void logoutAll(Long userId) {
+    LocalDateTime now = LocalDateTime.now(clock);
+    loginSessionRepository
+        .findByUserIdAndRevokedAtIsNull(userId)
+        .forEach(session -> session.revoke(now));
+  }
+
   private Optional<LoginSession> findActive(String token, LocalDateTime now) {
     return loginSessionRepository
         .findByTokenHash(SecureTokens.hash(token))

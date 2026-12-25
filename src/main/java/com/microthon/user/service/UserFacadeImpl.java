@@ -1,6 +1,7 @@
 package com.microthon.user.service;
 
 import com.microthon.global.error.BusinessException;
+import com.microthon.global.error.CommonErrorCode;
 import com.microthon.user.entity.TermsAgreement;
 import com.microthon.user.entity.TermsType;
 import com.microthon.user.entity.User;
@@ -59,6 +60,17 @@ public class UserFacadeImpl implements UserFacade {
     }
     user.resetLoginFailure();
     return user.getId();
+  }
+
+  @Override
+  public void resetPassword(Long userId, String passwordHash, LocalDateTime now) {
+    User user =
+        userRepository
+            .findById(userId)
+            .filter(found -> found.getStatus() == UserStatus.ACTIVE)
+            .orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND));
+    user.changePassword(passwordHash, now);
+    user.resetLoginFailure();
   }
 
   /** 같은 이메일로 동시에 가입하면 하나만 성공 */

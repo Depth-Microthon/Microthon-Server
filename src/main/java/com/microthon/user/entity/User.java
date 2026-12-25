@@ -102,4 +102,9 @@ public class User extends BaseCreatedTimeEntity {
     loginFailCount = 0;
     loginLockedUntil = null;
   }
+
+  public void changePassword(String newPasswordHash, LocalDateTime now) {
+    passwordHash = newPasswordHash;
+    passwordChangedAt = now;
+  }
 }
