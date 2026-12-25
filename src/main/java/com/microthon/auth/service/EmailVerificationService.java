@@ -1,5 +1,6 @@
 package com.microthon.auth.service;
 
+import com.microthon.auth.dto.EmailVerificationConfirmResponse;
 import com.microthon.auth.dto.EmailVerificationResponse;
 import com.microthon.auth.entity.EmailVerification;
 import com.microthon.auth.entity.MailPurpose;
@@ -46,6 +47,28 @@ public class EmailVerificationService {
 
     authMailSender.sendSignupCode(email, code);
     return new EmailVerificationResponse(resendAvailableAt);
+  }
+
+  /** 틀린 횟수는 오류가 나도 저장해야 하므로 되돌리지 않음 */
+  @Transactional(noRollbackFor = BusinessException.class)
+  public EmailVerificationConfirmResponse confirmCode(String rawEmail, String code) {
+    String email = rawEmail.strip().toLowerCase(Locale.ROOT);
+    LocalDateTime now = LocalDateTime.now(clock);
+    EmailVerification verification =
+        emailVerificationRepository
+            .findFirstByEmailAndInvalidatedFalseOrderByIdDesc(email)
+            .filter(found -> !found.isExpired(now))
+            .orElseThrow(() -> new BusinessException(AuthErrorCode.CODE_UNAVAILABLE));
+
+    if (!verification.matches(code)) {
+      verification.addFailure();
+      throw new BusinessException(
+          verification.isInvalidated()
+              ? AuthErrorCode.CODE_UNAVAILABLE
+              : AuthErrorCode.CODE_MISMATCH);
+    }
+    verification.verify(now);
+    return new EmailVerificationConfirmResponse(verification.getVerifiedExpiresAt());
   }
 
   private void checkSignupAvailable(String email) {

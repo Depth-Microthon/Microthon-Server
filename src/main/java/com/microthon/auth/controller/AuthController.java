@@ -1,5 +1,7 @@
 package com.microthon.auth.controller;
 
+import com.microthon.auth.dto.EmailVerificationConfirmRequest;
+import com.microthon.auth.dto.EmailVerificationConfirmResponse;
 import com.microthon.auth.dto.EmailVerificationRequest;
 import com.microthon.auth.dto.EmailVerificationResponse;
 import com.microthon.auth.service.EmailVerificationService;
@@ -23,5 +25,12 @@ public class AuthController {
   public EmailVerificationResponse sendVerificationCode(
       @Valid @RequestBody EmailVerificationRequest request) {
     return emailVerificationService.sendCode(request.email());
+  }
+
+  @Operation(summary = "회원가입 인증 코드 확인")
+  @PostMapping("/email-verifications/confirm")
+  public EmailVerificationConfirmResponse confirmVerificationCode(
+      @Valid @RequestBody EmailVerificationConfirmRequest request) {
+    return emailVerificationService.confirmCode(request.email(), request.code());
   }
 }
