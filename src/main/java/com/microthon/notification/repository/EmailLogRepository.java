@@ -1,6 +1,8 @@
+
 package com.microthon.notification.repository;
 
 import com.microthon.notification.entity.EmailLog;
+import com.microthon.notification.enums.NotificationType;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -8,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,10 +25,13 @@ public interface EmailLogRepository extends JpaRepository<EmailLog, Long> {
    *
    * - 발송 실패
    * - 재시도 횟수 0회
+   * - 재시도 제외 유형이 아닐 것
    * - 마지막 발송 시각이 10분 이상 경과
    */
-  List<EmailLog> findTop100BySucceededFalseAndRetryCountAndSentAtLessThanEqualOrderBySentAtAsc(
+  List<EmailLog>
+  findTop100BySucceededFalseAndRetryCountAndTypeNotInAndSentAtLessThanEqualOrderBySentAtAsc(
     Integer retryCount,
+    Collection<NotificationType> excludedTypes,
     LocalDateTime cutoff
   );
 
@@ -36,9 +42,9 @@ public interface EmailLogRepository extends JpaRepository<EmailLog, Long> {
    */
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("""
-    SELECT e
-    FROM EmailLog e
-    WHERE e.id = :id
-    """)
+        SELECT e
+        FROM EmailLog e
+        WHERE e.id = :id
+        """)
   Optional<EmailLog> findByIdForUpdate(@Param("id") Long id);
 }

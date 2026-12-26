@@ -5,7 +5,6 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.springframework.cglib.core.Local;
 
 import java.time.LocalDateTime;
 
@@ -55,6 +54,10 @@ public class EmailLog {
   @Column(name = "dedup_key", nullable = false, length = 200)
   private String dedupKey;
 
+  // 재시도 시 이메일 내용을 복원하기 위한 템플릿 파라미터
+  @Column(name = "template_params_json")
+  private String templateParamsJson;
+
   // 이메일 발송 시각 또는 마지막 발송 시도 시각
   @Column(name = "sent_at", nullable = false)
   private LocalDateTime sentAt;
@@ -74,6 +77,7 @@ public class EmailLog {
     NotificationType type,
     Long contestId,
     String dedupKey,
+    String templateParamsJson,
     LocalDateTime now
     ) {
 
@@ -82,6 +86,7 @@ public class EmailLog {
     this.type = type;
     this.contestId = contestId;
     this.dedupKey = dedupKey;
+    this.templateParamsJson = templateParamsJson;
     this.sentAt = now;
     this.succeeded = false;
     this.retryCount = 0;

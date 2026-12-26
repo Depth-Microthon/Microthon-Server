@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -45,29 +46,10 @@ class EmailNotificationRetryTest {
   @Test
   void 이메일_재시도_성공_테스트() {
 
-    String recipientEmail = "testersang12@gmail.com";
+    String recipientEmail = "test@example.com";
     String dedupKey = "EMAIL_RETRY_TEST_" + UUID.randomUUID();
 
-    // 1. 실패한 이메일 발송 기록 생성
-    EmailLog emailLog = emailLogService.createIfAbsent(
-      null,
-      recipientEmail,
-      NotificationType.CONTEST_STARTED,
-      1L,
-      dedupKey
-    ).orElseThrow();
-
-    // 실패 상태 기록
-    emailLogService.markFailure(emailLog.getId());
-
-    // 2. 마지막 발송 시각을 11분 전으로 변경
-    jdbcTemplate.update(
-      "UPDATE email_log SET sent_at = ? WHERE id = ?",
-      Timestamp.valueOf(LocalDateTime.now().minusMinutes(11)),
-      emailLog.getId()
-    );
-
-    // 3. 재시도에 필요한 템플릿 데이터 설정
+    // 1. 재시도에 필요한 템플릿 데이터 설정
     Map<String, Object> params = Map.of(
       "nickname", "테스트 사용자",
       "contestName", "마이크로톤 테스트 대회",
@@ -80,19 +62,39 @@ class EmailNotificationRetryTest {
       "link", "https://microthon.co.kr"
     );
 
+    // 2. 실패한 이메일 발송 기록 생성
+    EmailLog emailLog = emailLogService.createIfAbsent(
+      null,
+      recipientEmail,
+      NotificationType.CONTEST_STARTED,
+      1L,
+      dedupKey,
+      params
+    ).orElseThrow();
+
+    // 3. 실패 상태 기록
+    emailLogService.markFailure(emailLog.getId());
+
+    // 4. 마지막 발송 시각을 11분 전으로 변경
+    jdbcTemplate.update(
+      "UPDATE email_log SET sent_at = ? WHERE id = ?",
+      Timestamp.valueOf(LocalDateTime.now().minusMinutes(11)),
+      emailLog.getId()
+    );
+
+    // 5. 재시도 콘텐츠 설정
     RetryEmailContent retryContent = new RetryEmailContent(
       recipientEmail,
       params
     );
 
-    // Provider가 재시도용 데이터를 반환하도록 설정
     when(retryContentProvider.rebuild(any(EmailLog.class)))
       .thenReturn(Optional.of(retryContent));
 
-    // 4. 재시도 실행
+    // 6. 재시도 실행
     emailNotificationService.retryDueEmails();
 
-    // 5. DB에서 재시도 결과 확인
+    // 7. DB에서 재시도 결과 확인
     EmailLog updatedLog = emailLogService.findById(emailLog.getId())
       .orElseThrow();
 
@@ -109,28 +111,11 @@ class EmailNotificationRetryTest {
 
   @Test
   void 이메일_재시도_실패_테스트() {
-    String recipientEmail = "testersang12@gmail.com";
+
+    String recipientEmail = "테스트에 사용할 본인의 실제 이메일을 여기에다가 작성@example.com";
     String dedupKey = "EMAIL_RETRY_FAILURE_TEST_" + UUID.randomUUID();
 
-    // 1. 실패 상태의 이메일 로그 생성
-    EmailLog emailLog = emailLogService.createIfAbsent(
-      null,
-      recipientEmail,
-      NotificationType.CONTEST_STARTED,
-      1L,
-      dedupKey
-    ).orElseThrow();
-
-    emailLogService.markFailure(emailLog.getId());
-
-    // 2. 재시도 대상이 되도록 발송 시간을 11분 전으로 변경
-    jdbcTemplate.update(
-      "UPDATE email_log SET sent_at = ? WHERE id = ?",
-      Timestamp.valueOf(LocalDateTime.now().minusMinutes(11)),
-      emailLog.getId()
-    );
-
-    // 3. 재시도에 필요한 템플릿 데이터
+    // 1. 재시도에 필요한 템플릿 데이터
     Map<String, Object> params = Map.of(
       "nickname", "테스트 사용자",
       "contestName", "마이크로톤 테스트 대회",
@@ -143,30 +128,187 @@ class EmailNotificationRetryTest {
       "link", "https://microthon.co.kr"
     );
 
+    // 2. 실패 상태의 이메일 로그 생성
+    EmailLog emailLog = emailLogService.createIfAbsent(
+      null,
+      recipientEmail,
+      NotificationType.CONTEST_STARTED,
+      1L,
+      dedupKey,
+      params
+    ).orElseThrow();
+
+    // 3. 최초 발송 실패 상태 기록
+    emailLogService.markFailure(emailLog.getId());
+
+    // 4. 재시도 대상이 되도록 발송 시간을 11분 전으로 변경
+    jdbcTemplate.update(
+      "UPDATE email_log SET sent_at = ? WHERE id = ?",
+      Timestamp.valueOf(LocalDateTime.now().minusMinutes(11)),
+      emailLog.getId()
+    );
+
+    // 5. 재시도 콘텐츠 설정
     RetryEmailContent retryContent =
       new RetryEmailContent(recipientEmail, params);
 
     when(retryContentProvider.rebuild(any(EmailLog.class)))
       .thenReturn(Optional.of(retryContent));
 
-    // 4. 재시도 시 이메일 발송 실패하도록 설정
+    // 6. 재시도 시 이메일 발송 실패하도록 설정
     doThrow(new EmailSendException("재시도 발송 실패", null))
       .when(emailSender)
       .send(anyString(), anyString(), anyString());
 
-    // 5. 재시도 실행
+    // 7. 재시도 실행
     emailNotificationService.retryDueEmails();
 
-    // 6. DB 상태 확인
+    // 8. DB 상태 확인
     EmailLog updatedLog =
       emailLogService.findById(emailLog.getId()).orElseThrow();
 
     assertFalse(updatedLog.isSucceeded());
     assertEquals(1, updatedLog.getRetryCount());
 
-    // 7. 이메일 발송이 한 번 시도되었는지 확인
+    // 9. 이메일 발송이 한 번 시도되었는지 확인
     verify(emailSender, times(1))
       .send(eq(recipientEmail), anyString(), anyString());
   }
-}
 
+  @Test
+  void 이메일_10분이_지나지_않으면_재시도하지_않는다() {
+
+    String recipientEmail = "테스트에 사용할 본인의 실제 이메일을 여기에다가 작성@example.com";
+    String dedupKey = "EMAIL_RETRY_BEFORE_10MIN_" + UUID.randomUUID();
+
+    Map<String, Object> params = Map.of(
+      "nickname", "테스트 사용자",
+      "contestName", "마이크로톤 테스트 대회",
+      "details", List.of("대회명: 마이크로톤 테스트 대회"),
+      "actionText", "대회 확인하기",
+      "link", "https://microthon.co.kr"
+    );
+
+    EmailLog emailLog = emailLogService.createIfAbsent(
+      null,
+      recipientEmail,
+      NotificationType.CONTEST_STARTED,
+      1L,
+      dedupKey,
+      params
+    ).orElseThrow();
+
+    emailLogService.markFailure(emailLog.getId());
+
+    jdbcTemplate.update(
+      "UPDATE email_log SET sent_at = ? WHERE id = ?",
+      Timestamp.valueOf(LocalDateTime.now().minusMinutes(5)),
+      emailLog.getId()
+    );
+
+    emailNotificationService.retryDueEmails();
+
+    EmailLog updatedLog = emailLogService.findById(emailLog.getId())
+      .orElseThrow();
+
+    assertFalse(updatedLog.isSucceeded());
+    assertEquals(0, updatedLog.getRetryCount());
+
+    verify(emailSender, never())
+      .send(anyString(), anyString(), anyString());
+  }
+
+  @Test
+  void 이미_재시도한_메일은_다시_재시도하지_않는다() {
+
+    String recipientEmail = "테스트에 사용할 본인의 실제 이메일을 여기에다가 작성@example.com";
+    String dedupKey = "EMAIL_RETRY_ALREADY_" + UUID.randomUUID();
+
+    Map<String, Object> params = Map.of(
+      "nickname", "테스트 사용자",
+      "contestName", "마이크로톤 테스트 대회",
+      "details", List.of("대회명: 마이크로톤 테스트 대회"),
+      "actionText", "대회 확인하기",
+      "link", "https://microthon.co.kr"
+    );
+
+    EmailLog emailLog = emailLogService.createIfAbsent(
+      null,
+      recipientEmail,
+      NotificationType.CONTEST_STARTED,
+      1L,
+      dedupKey,
+      params
+    ).orElseThrow();
+
+    emailLogService.markFailure(emailLog.getId());
+
+    // 이미 재시도한 상태로 설정
+    jdbcTemplate.update(
+      "UPDATE email_log SET retry_count = 1, sent_at = ? WHERE id = ?",
+      Timestamp.valueOf(LocalDateTime.now().minusMinutes(11)),
+      emailLog.getId()
+    );
+
+    emailNotificationService.retryDueEmails();
+
+    EmailLog updatedLog = emailLogService.findById(emailLog.getId())
+      .orElseThrow();
+
+    assertFalse(updatedLog.isSucceeded());
+    assertEquals(1, updatedLog.getRetryCount());
+
+    verify(emailSender, never())
+      .send(anyString(), anyString(), anyString());
+  }
+
+  @Test
+  void 재시도_콘텐츠가_없으면_이메일을_발송하지_않는다() {
+
+    String recipientEmail = "테스트에 사용할 본인의 실제 이메일을 여기에다가 작성@example.com";
+    String dedupKey = "EMAIL_RETRY_NO_CONTENT_" + UUID.randomUUID();
+
+    Map<String, Object> params = Map.of(
+      "nickname", "테스트 사용자",
+      "contestName", "마이크로톤 테스트 대회",
+      "details", List.of("대회명: 마이크로톤 테스트 대회"),
+      "actionText", "대회 확인하기",
+      "link", "https://microthon.co.kr"
+    );
+
+    EmailLog emailLog = emailLogService.createIfAbsent(
+      null,
+      recipientEmail,
+      NotificationType.CONTEST_STARTED,
+      1L,
+      dedupKey,
+      params
+    ).orElseThrow();
+
+    emailLogService.markFailure(emailLog.getId());
+
+    jdbcTemplate.update(
+      "UPDATE email_log SET sent_at = ? WHERE id = ?",
+      Timestamp.valueOf(LocalDateTime.now().minusMinutes(11)),
+      emailLog.getId()
+    );
+
+    when(retryContentProvider.rebuild(any(EmailLog.class)))
+      .thenReturn(Optional.empty());
+
+    emailNotificationService.retryDueEmails();
+
+    EmailLog updatedLog = emailLogService.findById(emailLog.getId())
+      .orElseThrow();
+
+    // 발송되지 않았는지 확인
+    verify(emailSender, never())
+      .send(anyString(), anyString(), anyString());
+
+    // 성공 처리되지 않았는지 확인
+    assertFalse(updatedLog.isSucceeded());
+
+    // 현재 구현은 콘텐츠 복구 전에 재시도 횟수를 증가시킴
+    assertEquals(1, updatedLog.getRetryCount());
+  }
+}

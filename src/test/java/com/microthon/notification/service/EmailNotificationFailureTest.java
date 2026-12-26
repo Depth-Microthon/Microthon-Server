@@ -1,6 +1,9 @@
 package com.microthon.notification.service;
 
+import com.microthon.notification.entity.EmailLog;
 import com.microthon.notification.enums.NotificationType;
+import com.microthon.notification.repository.EmailLogRepository;
+import com.microthon.notification.util.EmailDedupKeyGenerator;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -10,31 +13,37 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @SpringBootTest
-public class EmailNotificationFailureTest {
+class EmailNotificationFailureTest {
 
   @Autowired
   private EmailNotificationService emailNotificationService;
 
-  // 실제 EmailSender 대신 Mock 객체 사용
+  @Autowired
+  private EmailLogRepository emailLogRepository;
+
+  @Autowired
+  private EmailDedupKeyGenerator dedupKeyGenerator;
+
   @MockitoBean
   private EmailSender emailSender;
 
   @Test
   void 이메일_발송_실패_기록_테스트() {
 
-    // 이메일 발송 시 예외가 발생하도록 설정
     doThrow(new EmailSendException("테스트 발송 실패", null))
       .when(emailSender)
       .send(anyString(), anyString(), anyString());
 
-    String recipientEmail = "testersang12@gmail.com";
-
-    // 중복 발송 방지에 걸리지 않도록 고유한 이벤트 키 생성
+    String recipientEmail = "test@example.com";
     String eventKey = "EMAIL_FAILURE_TEST_" + UUID.randomUUID();
+
+    NotificationType type = NotificationType.CONTEST_STARTED;
+    Long contestId = 1L;
 
     Map<String, Object> params = Map.of(
       "nickname", "테스트 사용자",
@@ -48,17 +57,43 @@ public class EmailNotificationFailureTest {
       "link", "https://microthon.co.kr"
     );
 
-    // 이메일 발송 요청
     emailNotificationService.sendToEmail(
       recipientEmail,
-      NotificationType.CONTEST_STARTED,
-      1L,
+      type,
+      contestId,
       eventKey,
       params
     );
 
-    // EmailSender가 실제로 한 번 호출됐는지 검증
+    // EmailSender 호출 확인
     verify(emailSender, times(1))
       .send(anyString(), anyString(), anyString());
+
+    // 서비스와 동일한 방식으로 dedupKey 생성
+    String dedupKey = dedupKeyGenerator.generate(
+      type,
+      null,
+      recipientEmail,
+      contestId,
+      eventKey
+    );
+
+    // 해당 이벤트의 발송 이력 조회
+    EmailLog emailLog = emailLogRepository.findAll()
+      .stream()
+      .filter(log -> dedupKey.equals(log.getDedupKey()))
+      .findFirst()
+      .orElseThrow(() ->
+        new AssertionError("이메일 발송 이력이 저장되지 않았습니다.")
+      );
+
+    // 실패 상태 확인
+    assertFalse(emailLog.isSucceeded());
+
+    // 최초 발송 실패이므로 재시도 횟수는 0
+    assertEquals(0, emailLog.getRetryCount());
+
+    // 발송 시각 기록 확인
+    assertNotNull(emailLog.getSentAt());
   }
 }

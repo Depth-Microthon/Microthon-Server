@@ -23,7 +23,7 @@ class EmailNotificationUserTest {
   @MockitoBean
   private EmailSender emailSender;
 
-  @MockitoBean
+  @MockitoBean(name = "notificationRecipientReaderImpl")
   private NotificationRecipientReader recipientReader;
 
   @Test
@@ -33,7 +33,7 @@ class EmailNotificationUserTest {
     NotificationRecipient recipient = mock(NotificationRecipient.class);
 
     when(recipient.userId()).thenReturn(1L);
-    when(recipient.email()).thenReturn("testersang12@gmail.com");
+    when(recipient.email()).thenReturn("test@example.com");
     when(recipient.nickname()).thenReturn("테스트 사용자");
     when(recipient.withdrawn()).thenReturn(true);
 

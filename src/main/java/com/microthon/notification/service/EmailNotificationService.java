@@ -148,7 +148,8 @@ public class EmailNotificationService {
         recipientEmail,
         type,
         contestId,
-        dedupKey
+        dedupKey,
+        params
       );
     } catch (DataIntegrityViolationException exception) {
       // 동시에 동일한 알림이 요청되어 UNIQUE 제약에 걸린 경우

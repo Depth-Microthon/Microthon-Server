@@ -1,6 +1,16 @@
 spring:
   application:
     name: microthon
+
+  profiles:
+    active: local
+
+  datasource:
+    url: jdbc:mysql://127.0.0.1:실행 시 할당받은 포트 번호 5자리를 여기에다가 입력/microthon
+    username: microthon
+    password: microthon
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
   autoconfigure:
     exclude:
       # 스프링 기본 계정을 만들지 않음
@@ -54,13 +64,16 @@ springdoc:
 
 # Resend 이메일 발송 설정
 resend:
-  api-key: 사용자의 Resend API KEY를 여기에다가 붙여넣기
+  api-key: 본인의 Resend API Key 입력
   from-email: "Microthon <noreply@mail.microthon.co.kr>"
 
 microthon:
   global:
     # 허용할 프론트엔드 주소
     allowed-origins: http://localhost:3000
+
+  frontend:
+    base-url: ${MICROTHON_FRONTEND_BASE_URL:https://microthon.co.kr}
 
   email:
     # 이메일 상단 로고 이미지의 공개 HTTPS 주소

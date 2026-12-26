@@ -1,4 +1,3 @@
-
 package com.microthon.notification.service;
 
 import com.microthon.notification.enums.NotificationType;

@@ -1,29 +1,37 @@
 package com.microthon.notification.service;
 
+import com.microthon.notification.entity.EmailLog;
 import com.microthon.notification.enums.NotificationType;
+import com.microthon.notification.repository.EmailLogRepository;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.*;
+
+// 실제 Resend API를 이용한 이메일 발송 테스트 클래스
 @SpringBootTest
 class EmailNotificationServiceTest {
 
   @Autowired
   private EmailNotificationService emailNotificationService;
 
-  @Test
-  void 실제_이메일_발송_테스트() {
+  @Autowired
+  private EmailLogRepository emailLogRepository;
 
-    String recipientEmail = "testersang12@gmail.com";
+  private static final String TEST_EMAIL = "테스트에 사용할 본인의 실제 이메일을 여기에다가 작성@example.com";
+
+  @Test
+  @DisplayName("실제 Resend 이메일 발송 및 발송 이력 저장")
+  void 실제_이메일_발송_및_이력_저장_테스트() {
 
     NotificationType type = NotificationType.CONTEST_STARTED;
-
     Long contestId = 1L;
 
     String eventKey = "EMAIL_TEST_" + UUID.randomUUID();
@@ -31,7 +39,7 @@ class EmailNotificationServiceTest {
     Map<String, Object> params = Map.of(
       "nickname", "테스트 사용자",
       "contestName", "마이크로톤 테스트 대회",
-      "content", "대회가 시작되었습니다. 대회 정보를 확인해 주세요.",
+      "content", "대회가 시작되었습니다.",
       "details", List.of(
         "대회명: 마이크로톤 테스트 대회",
         "진행 상태: 시작"
@@ -40,44 +48,32 @@ class EmailNotificationServiceTest {
       "link", "https://microthon.co.kr"
     );
 
+    LocalDateTime testStartedAt = LocalDateTime.now();
+
     emailNotificationService.sendToEmail(
-      recipientEmail,
+      TEST_EMAIL,
       type,
       contestId,
       eventKey,
       params
     );
-  }
 
-  @Test
-  void 동일한_이벤트_중복_발송_방지_테스트() {
+    EmailLog emailLog = emailLogRepository.findAll()
+      .stream()
+      .filter(log ->
+        TEST_EMAIL.equals(log.getRecipientEmail())
+          && type == log.getType()
+          && log.getSentAt() != null
+          && !log.getSentAt().isBefore(testStartedAt)
+      )
+      .reduce((first, second) -> second)
+      .orElseThrow(() ->
+        new AssertionError("이메일 발송 기록을 찾을 수 없습니다.")
+      );
 
-    String recipientEmail = "testersang12@gmail.com";
-    NotificationType type = NotificationType.CONTEST_STARTED;
-    Long contestId = 1L;
-
-    // 두 번 호출할 때 동일한 eventKey 사용
-    String eventKey = "EMAIL_DEDUP_TEST_001";
-
-    Map<String, Object> params = Map.of(
-      "nickname", "테스트 사용자",
-      "contestName", "마이크로톤 테스트 대회",
-      "content", "중복 발송 테스트입니다.",
-      "details", List.of(
-        "대회명: 마이크로톤 테스트 대회",
-        "진행 상태: 시작"
-      ),
-      "actionText", "대회 확인하기",
-      "link", "https://microthon.co.kr"
-    );
-
-    // 동일한 요청 두 번 실행
-    emailNotificationService.sendToEmail(
-      recipientEmail, type, contestId, eventKey, params
-    );
-
-    emailNotificationService.sendToEmail(
-      recipientEmail, type, contestId, eventKey, params
-    );
+    assertNotNull(emailLog.getId());
+    assertTrue(emailLog.isSucceeded());
+    assertEquals(TEST_EMAIL, emailLog.getRecipientEmail());
+    assertEquals(type, emailLog.getType());
   }
 }

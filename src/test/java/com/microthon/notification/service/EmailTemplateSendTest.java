@@ -9,10 +9,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+// 실제 Resend API를 이용한 이메일 발송 테스트 클래스
 @SpringBootTest
 class EmailTemplateSendTest {
 
-  private static final String TEST_EMAIL = "testersang12@gmail.com";
+  private static final String TEST_EMAIL = "테스트에 사용할 본인의 실제 이메일을 여기에다가 작성@example.com";
 
   @Autowired
   private EmailNotificationService emailNotificationService;
