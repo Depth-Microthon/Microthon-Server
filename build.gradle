@@ -77,6 +77,15 @@ tasks.named('test') {
     systemProperty 'user.timezone', 'Asia/Seoul'
     systemProperty 'file.encoding', 'UTF-8'
     systemProperty 'spring.profiles.default', 'local'
+
+    // 테스트용 MySQL을 자동으로 띄우고 연결 (Docker 필요). application.yml의 DB 주소와 포트는 쓰지 않음
+    systemProperty 'spring.datasource.url', 'jdbc:tc:mysql:8.4:///microthon?TC_DAEMON=true'
+    systemProperty 'spring.datasource.driver-class-name', 'org.testcontainers.jdbc.ContainerDatabaseDriver'
+
+    // 실제 메일을 보내는 테스트는 CI에서 제외 (Resend 키가 없음)
+    if (System.getenv('CI')) {
+        exclude '**/EmailNotificationServiceTest*', '**/EmailTemplateSendTest*', '**/ResendEmailSenderTest*'
+    }
 }
 
 // local 프로필과 개발용 로그인은 로컬 실행에서만 켬
@@ -86,7 +95,11 @@ tasks.named('bootRun') {
     systemProperty 'microthon.global.cookie-secure', 'false'
 }
 
-// 코드 형식: ./gradlew spotlessApply 로 고치고, check 단계에서 검사
+// 코드 형식: 컴파일하기 전에 자동으로 맞춤
+tasks.named('compileJava') {
+    dependsOn 'spotlessApply'
+}
+
 spotless {
     java {
         target 'src/**/*.java'
