@@ -1,6 +1,8 @@
 package com.microthon.user.controller;
 
 import com.microthon.global.security.LoginUser;
+import com.microthon.user.dto.HostProfileRequest;
+import com.microthon.user.dto.HostProfileResponse;
 import com.microthon.user.dto.MarketingConsentRequest;
 import com.microthon.user.dto.MarketingConsentResponse;
 import com.microthon.user.dto.MyInfoResponse;
@@ -9,6 +11,7 @@ import com.microthon.user.dto.PasswordChangeRequest;
 import com.microthon.user.dto.ProfileCreateRequest;
 import com.microthon.user.dto.ProfileResponse;
 import com.microthon.user.dto.ProfileUpdateRequest;
+import com.microthon.user.service.HostProfileService;
 import com.microthon.user.service.UserPasswordService;
 import com.microthon.user.service.UserProfileService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -20,6 +23,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -33,6 +37,7 @@ public class UserController {
 
   private final UserProfileService userProfileService;
   private final UserPasswordService userPasswordService;
+  private final HostProfileService hostProfileService;
 
   @Operation(summary = "닉네임 사용 가능 확인")
   @GetMapping("/nickname-availability")
@@ -80,5 +85,20 @@ public class UserController {
       @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser,
       @Valid @RequestBody PasswordChangeRequest request) {
     userPasswordService.changePassword(loginUser.userId(), request);
+  }
+
+  @Operation(summary = "내 주최자 프로필 조회")
+  @GetMapping("/me/host-profile")
+  public HostProfileResponse getHostProfile(
+      @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser) {
+    return hostProfileService.getHostProfile(loginUser.userId());
+  }
+
+  @Operation(summary = "내 주최자 프로필 저장")
+  @PutMapping("/me/host-profile")
+  public HostProfileResponse saveHostProfile(
+      @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser,
+      @Valid @RequestBody HostProfileRequest request) {
+    return hostProfileService.saveHostProfile(loginUser.userId(), request);
   }
 }
