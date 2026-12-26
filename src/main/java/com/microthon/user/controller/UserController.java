@@ -1,0 +1,42 @@
+package com.microthon.user.controller;
+
+import com.microthon.global.security.LoginUser;
+import com.microthon.user.dto.NicknameAvailabilityResponse;
+import com.microthon.user.dto.ProfileCreateRequest;
+import com.microthon.user.dto.ProfileResponse;
+import com.microthon.user.service.UserProfileService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/users")
+@RequiredArgsConstructor
+public class UserController {
+
+  private final UserProfileService userProfileService;
+
+  @Operation(summary = "닉네임 사용 가능 확인")
+  @GetMapping("/nickname-availability")
+  public NicknameAvailabilityResponse checkNickname(
+      @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser,
+      @RequestParam String nickname) {
+    return userProfileService.checkNickname(loginUser.userId(), nickname);
+  }
+
+  @Operation(summary = "첫 프로필 저장")
+  @PostMapping("/me/profile")
+  public ProfileResponse createProfile(
+      @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser,
+      @Valid @RequestBody ProfileCreateRequest request) {
+    return userProfileService.createProfile(loginUser.userId(), request);
+  }
+}

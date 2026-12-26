@@ -107,4 +107,15 @@ public class User extends BaseCreatedTimeEntity {
     passwordHash = newPasswordHash;
     passwordChangedAt = now;
   }
+
+  /** 첫 프로필 설정. 닉네임 변경으로 세지 않음 */
+  public void completeProfile(
+      String nickname, Integer experienceLevel, Part interestPart, String bio, LocalDateTime now) {
+    this.nickname = nickname;
+    this.experienceLevel = experienceLevel;
+    this.interestPart = interestPart;
+    this.bio = bio == null || bio.isBlank() ? null : bio;
+    profileCompleted = true;
+    profileUpdatedAt = now;
+  }
 }
