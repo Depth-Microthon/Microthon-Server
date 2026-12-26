@@ -63,4 +63,16 @@ public class PasswordResetToken {
     token.expiresAt = now.plus(VALIDITY);
     return token;
   }
+
+  public boolean isUsable(LocalDateTime now) {
+    return usedAt == null && !invalidated && now.isBefore(expiresAt);
+  }
+
+  public void use(LocalDateTime now) {
+    usedAt = now;
+  }
+
+  public void invalidate() {
+    invalidated = true;
+  }
 }

@@ -14,9 +14,11 @@ import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 
 /** 기기별 로그인 상태 */
 @Entity
+@DynamicUpdate
 @Table(
     name = "login_session",
     uniqueConstraints =
@@ -70,6 +72,22 @@ public class LoginSession extends BaseCreatedTimeEntity {
     session.expiresAt = now.plus(keepLoggedIn ? KEEP_VALIDITY : DEFAULT_VALIDITY);
     session.userAgent = truncate(userAgent);
     return session;
+  }
+
+  public boolean isActive(LocalDateTime now) {
+    return revokedAt == null && now.isBefore(expiresAt);
+  }
+
+  /** 접속 시각 기록. 로그인 유지면 만료 시각도 늘림 */
+  public void access(LocalDateTime now) {
+    lastAccessedAt = now;
+    if (keepLoggedIn) {
+      expiresAt = now.plus(KEEP_VALIDITY);
+    }
+  }
+
+  public void revoke(LocalDateTime now) {
+    revokedAt = now;
   }
 
   private static String truncate(String userAgent) {

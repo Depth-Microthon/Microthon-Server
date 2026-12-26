@@ -25,6 +25,12 @@ public class EmailVerification {
   /** 코드를 입력할 수 있는 시간 */
   public static final Duration CODE_VALIDITY = Duration.ofMinutes(5);
 
+  /** 인증한 뒤 가입할 수 있는 시간 */
+  public static final Duration VERIFIED_VALIDITY = Duration.ofMinutes(30);
+
+  /** 이만큼 틀리면 코드를 쓸 수 없음 */
+  private static final int MAX_FAILED_COUNT = 5;
+
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
@@ -60,5 +66,35 @@ public class EmailVerification {
     verification.issuedAt = now;
     verification.expiresAt = now.plus(CODE_VALIDITY);
     return verification;
+  }
+
+  /** 더 이상 쓸 수 없게 함 */
+  public void invalidate() {
+    invalidated = true;
+  }
+
+  public boolean isExpired(LocalDateTime now) {
+    return !now.isBefore(expiresAt);
+  }
+
+  public boolean matches(String inputCode) {
+    return code.equals(inputCode);
+  }
+
+  public void addFailure() {
+    failedCount++;
+    if (failedCount >= MAX_FAILED_COUNT) {
+      invalidate();
+    }
+  }
+
+  public void verify(LocalDateTime now) {
+    verifiedAt = now;
+    verifiedExpiresAt = now.plus(VERIFIED_VALIDITY);
+  }
+
+  /** 인증을 마쳤고 가입 기한이 남았는지 확인 */
+  public boolean isSignupAvailable(LocalDateTime now) {
+    return verifiedExpiresAt != null && now.isBefore(verifiedExpiresAt);
   }
 }
