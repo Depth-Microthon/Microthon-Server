@@ -2,13 +2,19 @@ package com.microthon.user.service;
 
 import com.microthon.global.error.BusinessException;
 import com.microthon.global.error.CommonErrorCode;
+import com.microthon.user.dto.MarketingConsentRequest;
+import com.microthon.user.dto.MarketingConsentResponse;
+import com.microthon.user.dto.MyInfoResponse;
 import com.microthon.user.dto.NicknameAvailabilityResponse;
 import com.microthon.user.dto.NicknameRule;
 import com.microthon.user.dto.ProfileCreateRequest;
 import com.microthon.user.dto.ProfileResponse;
 import com.microthon.user.dto.ProfileUpdateRequest;
+import com.microthon.user.entity.TermsAgreement;
+import com.microthon.user.entity.TermsType;
 import com.microthon.user.entity.User;
 import com.microthon.user.error.UserErrorCode;
+import com.microthon.user.repository.TermsAgreementRepository;
 import com.microthon.user.repository.UserRepository;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -22,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 @RequiredArgsConstructor
 public class UserProfileService {
-
+  private final TermsAgreementRepository termsAgreementRepository;
   private final UserRepository userRepository;
   private final Clock clock;
 
@@ -76,6 +82,34 @@ public class UserProfileService {
         request.bio(),
         LocalDateTime.now(clock));
     return save(user);
+  }
+
+  @Transactional(readOnly = true)
+  public MyInfoResponse getMyInfo(Long userId) {
+    User user = getUser(userId);
+    boolean marketingAgreed =
+        termsAgreementRepository
+            .findByUserIdAndTermsType(userId, TermsType.MARKETING)
+            .map(TermsAgreement::isAgreed)
+            .orElse(false);
+    return MyInfoResponse.of(user, marketingAgreed);
+  }
+
+  @Transactional
+  public MarketingConsentResponse changeMarketingConsent(
+      Long userId, MarketingConsentRequest request) {
+    LocalDateTime now = LocalDateTime.now(clock);
+    boolean agreed = request.agreed();
+    TermsAgreement agreement =
+        termsAgreementRepository
+            .findByUserIdAndTermsType(userId, TermsType.MARKETING)
+            .orElseGet(() ->
+                termsAgreementRepository.save(
+                    TermsAgreement.create(userId, TermsType.MARKETING, agreed, now)));
+    if (agreement.isAgreed() != agreed) {
+      agreement.changeAgreement(agreed, now);
+    }
+    return new MarketingConsentResponse(agreement.isAgreed(), agreement.getAgreedAt());
   }
 
   private User getUser(Long userId) {

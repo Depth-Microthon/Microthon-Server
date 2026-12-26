@@ -1,6 +1,9 @@
 package com.microthon.user.controller;
 
 import com.microthon.global.security.LoginUser;
+import com.microthon.user.dto.MarketingConsentRequest;
+import com.microthon.user.dto.MarketingConsentResponse;
+import com.microthon.user.dto.MyInfoResponse;
 import com.microthon.user.dto.NicknameAvailabilityResponse;
 import com.microthon.user.dto.ProfileCreateRequest;
 import com.microthon.user.dto.ProfileResponse;
@@ -48,5 +51,20 @@ public class UserController {
       @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser,
       @Valid @RequestBody ProfileUpdateRequest request) {
     return userProfileService.updateProfile(loginUser.userId(), request);
+  }
+
+  @Operation(summary = "내 정보 조회")
+  @GetMapping("/me")
+  public MyInfoResponse getMyInfo(
+      @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser) {
+    return userProfileService.getMyInfo(loginUser.userId());
+  }
+
+  @Operation(summary = "마케팅 메일 동의 변경")
+  @PatchMapping("/me/marketing-consent")
+  public MarketingConsentResponse changeMarketingConsent(
+      @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser,
+      @Valid @RequestBody MarketingConsentRequest request) {
+    return userProfileService.changeMarketingConsent(loginUser.userId(), request);
   }
 }
