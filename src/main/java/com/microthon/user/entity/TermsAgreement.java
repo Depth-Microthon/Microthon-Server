@@ -53,4 +53,9 @@ public class TermsAgreement {
     agreement.agreedAt = agreedAt;
     return agreement;
   }
+
+  public void changeAgreement(boolean agreed, LocalDateTime now) {
+    this.agreed = agreed;
+    this.agreedAt = now;
+  }
 }
