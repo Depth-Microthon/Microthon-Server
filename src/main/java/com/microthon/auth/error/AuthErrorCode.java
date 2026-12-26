@@ -9,7 +9,6 @@ import org.springframework.http.HttpStatus;
 @Getter
 @RequiredArgsConstructor
 public enum AuthErrorCode implements ErrorCode {
-  ALREADY_REGISTERED("AUTH-001", HttpStatus.CONFLICT, "이미 가입한 이메일이에요"),
   REJOIN_RESTRICTED("AUTH-002", HttpStatus.CONFLICT, "탈퇴한 뒤 30일 동안은 같은 이메일로 가입할 수 없어요"),
   RESEND_TOO_SOON("AUTH-003", HttpStatus.TOO_MANY_REQUESTS, "메일은 60초에 한 번만 보낼 수 있어요"),
   DAILY_LIMIT_REACHED("AUTH-004", HttpStatus.TOO_MANY_REQUESTS, "오늘 보낼 수 있는 메일을 모두 보냈어요"),

@@ -7,6 +7,7 @@ import com.microthon.auth.entity.MailPurpose;
 import com.microthon.auth.error.AuthErrorCode;
 import com.microthon.auth.repository.EmailVerificationRepository;
 import com.microthon.global.error.BusinessException;
+import com.microthon.user.error.UserErrorCode;
 import com.microthon.user.provided.UserReader;
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -76,7 +77,7 @@ public class EmailVerificationService {
         .findByEmail(email)
         .ifPresent(user -> {
           throw new BusinessException(
-              user.active() ? AuthErrorCode.ALREADY_REGISTERED : AuthErrorCode.REJOIN_RESTRICTED);
+              user.active() ? UserErrorCode.EMAIL_DUPLICATED : AuthErrorCode.REJOIN_RESTRICTED);
         });
   }
 }
