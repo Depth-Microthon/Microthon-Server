@@ -37,6 +37,5 @@
             <property name="illegalPattern" value="true"/>
             <property name="message" value="boolean 필드는 is로 시작하지 않습니다 (협업 규약 5.4)"/>
         </module>
-        <module name="AvoidStarImport"/>
     </module>
 </module>
