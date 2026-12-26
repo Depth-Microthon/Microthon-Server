@@ -1,0 +1,64 @@
+package com.microthon.auth.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.Table;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+/** 회원가입 인증 코드 */
+@Entity
+@Table(
+    name = "email_verification",
+    indexes = @Index(name = "idx_email_verification_email", columnList = "email"))
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class EmailVerification {
+
+  /** 코드를 입력할 수 있는 시간 */
+  public static final Duration CODE_VALIDITY = Duration.ofMinutes(5);
+
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
+
+  @Column(nullable = false, length = 64)
+  private String email;
+
+  @Column(nullable = false, columnDefinition = "char(6)")
+  private String code;
+
+  @Column(nullable = false)
+  private LocalDateTime issuedAt;
+
+  @Column(nullable = false)
+  private LocalDateTime expiresAt;
+
+  @Column(nullable = false)
+  private int failedCount;
+
+  /** 다시 보내거나 5번 틀리면 true */
+  @Column(nullable = false)
+  private boolean invalidated;
+
+  private LocalDateTime verifiedAt;
+
+  /** 인증 완료 후 가입할 수 있는 기한 */
+  private LocalDateTime verifiedExpiresAt;
+
+  public static EmailVerification create(String email, String code, LocalDateTime now) {
+    EmailVerification verification = new EmailVerification();
+    verification.email = email;
+    verification.code = code;
+    verification.issuedAt = now;
+    verification.expiresAt = now.plus(CODE_VALIDITY);
+    return verification;
+  }
+}

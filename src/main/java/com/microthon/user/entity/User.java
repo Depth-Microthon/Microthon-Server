@@ -1,0 +1,83 @@
+package com.microthon.user.entity;
+
+import com.microthon.global.entity.BaseCreatedTimeEntity;
+import com.microthon.global.type.Part;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import java.time.LocalDateTime;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+/** 사용자 계정, 프로필. 프로필 설정 전에는 프로필 항목이 비어 있습니다. */
+@Entity
+@Table(
+    name = "users",
+    uniqueConstraints = {
+      @UniqueConstraint(name = "uk_users_email", columnNames = "email"),
+      @UniqueConstraint(name = "uk_users_nickname", columnNames = "nickname")
+    })
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class User extends BaseCreatedTimeEntity {
+
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
+
+  /** 앞뒤 공백을 지우고 소문자로 바꾼 값으로 설정. */
+  @Column(nullable = false, length = 64)
+  private String email;
+
+  @Column(nullable = false, length = 100)
+  private String passwordHash;
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false, length = 30)
+  private UserStatus status;
+
+  @Column(length = 12)
+  private String nickname;
+
+  private LocalDateTime nicknameChangedAt;
+
+  /** 1 처음이에요, 2 조금 해봤어요, 3 익숙해요. 본인만 조회 */
+  private Integer experienceLevel;
+
+  @Enumerated(EnumType.STRING)
+  @Column(length = 30)
+  private Part interestPart;
+
+  @Column(length = 50)
+  private String bio;
+
+  @Column(nullable = false)
+  private boolean profileCompleted;
+
+  @Column(nullable = false)
+  private int loginFailCount;
+
+  private LocalDateTime loginLockedUntil;
+
+  private LocalDateTime passwordChangedAt;
+
+  private LocalDateTime profileUpdatedAt;
+
+  private LocalDateTime withdrawnAt;
+
+  /** 가입 직후의 계정. 프로필은 나중에 설정 */
+  public static User create(String email, String passwordHash) {
+    User user = new User();
+    user.email = email;
+    user.passwordHash = passwordHash;
+    user.status = UserStatus.ACTIVE;
+    return user;
+  }
+}
