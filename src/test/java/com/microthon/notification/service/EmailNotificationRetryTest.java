@@ -101,7 +101,7 @@ class EmailNotificationRetryTest {
   @Test
   void failsEmailRetry() {
 
-    String recipientEmail = "테스트에 사용할 본인의 실제 이메일을 여기에다가 작성@example.com";
+    String recipientEmail = "test@example.com";
     String dedupKey = "EMAIL_RETRY_FAILURE_TEST_" + UUID.randomUUID();
 
     // 1. 재시도에 필요한 템플릿 데이터
@@ -157,7 +157,7 @@ class EmailNotificationRetryTest {
   @Test
   void doesNotRetryBeforeTenMinute() {
 
-    String recipientEmail = "테스트에 사용할 본인의 실제 이메일을 여기에다가 작성@example.com";
+    String recipientEmail = "test@example.com";
     String dedupKey = "EMAIL_RETRY_BEFORE_10MIN_" + UUID.randomUUID();
 
     Map<String, Object> params =
@@ -195,7 +195,7 @@ class EmailNotificationRetryTest {
   @Test
   void doesNotRetryAlreadyRetriedEmail() {
 
-    String recipientEmail = "테스트에 사용할 본인의 실제 이메일을 여기에다가 작성@example.com";
+    String recipientEmail = "test@example.com";
     String dedupKey = "EMAIL_RETRY_ALREADY_" + UUID.randomUUID();
 
     Map<String, Object> params =
@@ -234,7 +234,7 @@ class EmailNotificationRetryTest {
   @Test
   void doesNotSendEmailWhenRetryContentIsMissing() {
 
-    String recipientEmail = "테스트에 사용할 본인의 실제 이메일을 여기에다가 작성@example.com";
+    String recipientEmail = "test@example.com";
     String dedupKey = "EMAIL_RETRY_NO_CONTENT_" + UUID.randomUUID();
 
     Map<String, Object> params =
