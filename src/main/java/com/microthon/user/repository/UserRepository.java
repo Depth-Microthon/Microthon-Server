@@ -15,4 +15,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select u from User u where u.email = :email")
   Optional<User> findByEmailForUpdate(String email);
+
+  /** 다른 사용자가 쓰는 닉네임인지 확인. 대소문자 무시 */
+  boolean existsByNicknameIgnoreCaseAndIdNot(String nickname, Long id);
 }
