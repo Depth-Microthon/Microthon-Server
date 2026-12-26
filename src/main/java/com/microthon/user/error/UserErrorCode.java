@@ -13,7 +13,9 @@ public enum UserErrorCode implements ErrorCode {
   LOGIN_FAILED("USER-002", HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 맞지 않아요"),
   LOGIN_LOCKED("USER-003", HttpStatus.TOO_MANY_REQUESTS, "로그인에 5번 실패해 10분 동안 잠겼어요"),
   NICKNAME_DUPLICATED("USER-004", HttpStatus.CONFLICT, "이미 사용 중인 닉네임이에요"),
-  PROFILE_ALREADY_COMPLETED("USER-005", HttpStatus.CONFLICT, "프로필을 이미 설정했어요");
+  PROFILE_ALREADY_COMPLETED("USER-005", HttpStatus.CONFLICT, "프로필을 이미 설정했어요"),
+  NICKNAME_CHANGE_TOO_EARLY("USER-006", HttpStatus.CONFLICT, "닉네임은 30일에 한 번만 바꿀 수 있어요"),
+  PROFILE_NOT_COMPLETED("USER-007", HttpStatus.CONFLICT, "프로필을 먼저 설정해 주세요");
 
   private final String code;
   private final HttpStatus status;

@@ -4,6 +4,7 @@ import com.microthon.global.security.LoginUser;
 import com.microthon.user.dto.NicknameAvailabilityResponse;
 import com.microthon.user.dto.ProfileCreateRequest;
 import com.microthon.user.dto.ProfileResponse;
+import com.microthon.user.dto.ProfileUpdateRequest;
 import com.microthon.user.service.UserProfileService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -11,6 +12,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -38,5 +40,13 @@ public class UserController {
       @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser,
       @Valid @RequestBody ProfileCreateRequest request) {
     return userProfileService.createProfile(loginUser.userId(), request);
+  }
+
+  @Operation(summary = "내 프로필 수정")
+  @PatchMapping("/me/profile")
+  public ProfileResponse updateProfile(
+      @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser,
+      @Valid @RequestBody ProfileUpdateRequest request) {
+    return userProfileService.updateProfile(loginUser.userId(), request);
   }
 }

@@ -6,6 +6,7 @@ import com.microthon.user.dto.NicknameAvailabilityResponse;
 import com.microthon.user.dto.NicknameRule;
 import com.microthon.user.dto.ProfileCreateRequest;
 import com.microthon.user.dto.ProfileResponse;
+import com.microthon.user.dto.ProfileUpdateRequest;
 import com.microthon.user.entity.User;
 import com.microthon.user.error.UserErrorCode;
 import com.microthon.user.repository.UserRepository;
@@ -36,6 +37,30 @@ public class UserProfileService {
           false, UserErrorCode.NICKNAME_DUPLICATED.getMessage());
     }
     return new NicknameAvailabilityResponse(true, null);
+  }
+
+  @Transactional
+  public ProfileResponse updateProfile(Long userId, ProfileUpdateRequest request) {
+    User user = getUser(userId);
+    if (!user.isProfileCompleted()) {
+      throw new BusinessException(UserErrorCode.PROFILE_NOT_COMPLETED);
+    }
+
+    LocalDateTime now = LocalDateTime.now(clock);
+    String nickname = request.nickname();
+    if (nickname != null && !nickname.equals(user.getNickname())) {
+      if (!user.canChangeNickname(now)) {
+        throw new BusinessException(UserErrorCode.NICKNAME_CHANGE_TOO_EARLY);
+      }
+      if (userRepository.existsByNicknameIgnoreCaseAndIdNot(nickname, userId)) {
+        throw new BusinessException(UserErrorCode.NICKNAME_DUPLICATED);
+      }
+      user.changeNickname(nickname, now);
+    }
+
+    user.updateProfile(request.experienceLevel(), request.interestPart(), request.bio(), now);
+    save(user);
+    return ProfileResponse.from(user);
   }
 
   public ProfileResponse createProfile(Long userId, ProfileCreateRequest request) {

@@ -29,6 +29,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class User extends BaseCreatedTimeEntity {
 
+  private static final Duration NICKNAME_CHANGE_INTERVAL = Duration.ofDays(30);
   private static final int MAX_LOGIN_FAIL_COUNT = 5;
   private static final Duration LOGIN_LOCK_DURATION = Duration.ofMinutes(10);
 
@@ -117,5 +118,36 @@ public class User extends BaseCreatedTimeEntity {
     this.bio = bio == null || bio.isBlank() ? null : bio;
     profileCompleted = true;
     profileUpdatedAt = now;
+  }
+
+  /** 닉네임을 다시 바꿀 수 있는 시각. 바꾼 적이 없으면 null임. */
+  public LocalDateTime getNicknameChangeableAt() {
+    return nicknameChangedAt == null ? null : nicknameChangedAt.plus(NICKNAME_CHANGE_INTERVAL);
+  }
+
+  public boolean canChangeNickname(LocalDateTime now) {
+    LocalDateTime changeableAt = getNicknameChangeableAt();
+    return changeableAt == null || !now.isBefore(changeableAt);
+  }
+
+  public void changeNickname(String nickname, LocalDateTime now) {
+    this.nickname = nickname;
+    this.nicknameChangedAt = now;
+    this.profileUpdatedAt = now;
+  }
+
+  /** null인 값은 바꾸지 않음. 한 줄 소개는 빈 문자열을 보내면 지움. */
+  public void updateProfile(
+      Integer experienceLevel, Part interestPart, String bio, LocalDateTime now) {
+    if (experienceLevel != null) {
+      this.experienceLevel = experienceLevel;
+    }
+    if (interestPart != null) {
+      this.interestPart = interestPart;
+    }
+    if (bio != null) {
+      this.bio = bio.isBlank() ? null : bio;
+    }
+    this.profileUpdatedAt = now;
   }
 }
