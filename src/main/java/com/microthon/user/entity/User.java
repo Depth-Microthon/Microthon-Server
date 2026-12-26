@@ -11,6 +11,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -27,6 +28,9 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class User extends BaseCreatedTimeEntity {
+
+  private static final int MAX_LOGIN_FAIL_COUNT = 5;
+  private static final Duration LOGIN_LOCK_DURATION = Duration.ofMinutes(10);
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -79,5 +83,28 @@ public class User extends BaseCreatedTimeEntity {
     user.passwordHash = passwordHash;
     user.status = UserStatus.ACTIVE;
     return user;
+  }
+
+  public boolean isLoginLocked(LocalDateTime now) {
+    return loginLockedUntil != null && now.isBefore(loginLockedUntil);
+  }
+
+  /** 5번 틀리면 잠그고 처음부터 다시 셈 */
+  public void addLoginFailure(LocalDateTime now) {
+    loginFailCount++;
+    if (loginFailCount >= MAX_LOGIN_FAIL_COUNT) {
+      loginFailCount = 0;
+      loginLockedUntil = now.plus(LOGIN_LOCK_DURATION);
+    }
+  }
+
+  public void resetLoginFailure() {
+    loginFailCount = 0;
+    loginLockedUntil = null;
+  }
+
+  public void changePassword(String newPasswordHash, LocalDateTime now) {
+    passwordHash = newPasswordHash;
+    passwordChangedAt = now;
   }
 }

@@ -9,6 +9,7 @@ import com.microthon.user.provided.UserSummary;
 import com.microthon.user.repository.UserRepository;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +32,11 @@ public class UserReaderImpl implements UserReader {
   @Override
   public List<UserSummary> getUsers(Collection<Long> userIds) {
     return userRepository.findAllById(userIds).stream().map(UserReaderImpl::toSummary).toList();
+  }
+
+  @Override
+  public Optional<UserSummary> findByEmail(String email) {
+    return userRepository.findByEmail(email).map(UserReaderImpl::toSummary);
   }
 
   private static UserSummary toSummary(User user) {
