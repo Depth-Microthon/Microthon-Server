@@ -5,14 +5,17 @@ import com.microthon.user.dto.MarketingConsentRequest;
 import com.microthon.user.dto.MarketingConsentResponse;
 import com.microthon.user.dto.MyInfoResponse;
 import com.microthon.user.dto.NicknameAvailabilityResponse;
+import com.microthon.user.dto.PasswordChangeRequest;
 import com.microthon.user.dto.ProfileCreateRequest;
 import com.microthon.user.dto.ProfileResponse;
 import com.microthon.user.dto.ProfileUpdateRequest;
+import com.microthon.user.service.UserPasswordService;
 import com.microthon.user.service.UserProfileService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -20,6 +23,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -28,6 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
 
   private final UserProfileService userProfileService;
+  private final UserPasswordService userPasswordService;
 
   @Operation(summary = "닉네임 사용 가능 확인")
   @GetMapping("/nickname-availability")
@@ -66,5 +71,14 @@ public class UserController {
       @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser,
       @Valid @RequestBody MarketingConsentRequest request) {
     return userProfileService.changeMarketingConsent(loginUser.userId(), request);
+  }
+
+  @Operation(summary = "비밀번호 변경")
+  @PatchMapping("/me/password")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void changePassword(
+      @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser,
+      @Valid @RequestBody PasswordChangeRequest request) {
+    userPasswordService.changePassword(loginUser.userId(), request);
   }
 }

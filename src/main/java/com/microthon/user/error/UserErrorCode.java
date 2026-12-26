@@ -15,7 +15,8 @@ public enum UserErrorCode implements ErrorCode {
   NICKNAME_DUPLICATED("USER-004", HttpStatus.CONFLICT, "이미 사용 중인 닉네임이에요"),
   PROFILE_ALREADY_COMPLETED("USER-005", HttpStatus.CONFLICT, "프로필을 이미 설정했어요"),
   NICKNAME_CHANGE_TOO_EARLY("USER-006", HttpStatus.CONFLICT, "닉네임은 30일에 한 번만 바꿀 수 있어요"),
-  PROFILE_NOT_COMPLETED("USER-007", HttpStatus.CONFLICT, "프로필을 먼저 설정해 주세요");
+  PROFILE_NOT_COMPLETED("USER-007", HttpStatus.CONFLICT, "프로필을 먼저 설정해 주세요"),
+  PASSWORD_MISMATCH("USER-008", HttpStatus.BAD_REQUEST, "현재 비밀번호가 맞지 않아요");
 
   private final String code;
   private final HttpStatus status;
