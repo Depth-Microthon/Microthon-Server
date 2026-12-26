@@ -13,7 +13,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 // 실제 Resend API를 이용한 이메일 발송 테스트 클래스
 @SpringBootTest
@@ -27,9 +29,10 @@ class EmailNotificationServiceTest {
 
   private static final String TEST_EMAIL = "테스트에 사용할 본인의 실제 이메일을 여기에다가 작성@example.com";
 
+  // 실제 이메일 발송 및 이력 저장 테스트
   @Test
   @DisplayName("실제 Resend 이메일 발송 및 발송 이력 저장")
-  void 실제_이메일_발송_및_이력_저장_테스트() {
+  void sendsEmailAndSavesLog() {
 
     NotificationType type = NotificationType.CONTEST_STARTED;
     Long contestId = 1L;

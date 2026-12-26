@@ -26,8 +26,9 @@ class EmailNotificationUserTest {
   @MockitoBean(name = "notificationRecipientReaderImpl")
   private NotificationRecipientReader recipientReader;
 
+  // 탈퇴한 사용자 이메일 발송 차단 테스트
   @Test
-  void 탈퇴한_사용자_이메일_발송_차단_테스트() {
+  void blocksEmailSendingToWithdrawnUser() {
 
     // 1. 탈퇴한 사용자 객체 생성
     NotificationRecipient recipient = mock(NotificationRecipient.class);
@@ -58,8 +59,9 @@ class EmailNotificationUserTest {
     verify(recipientReader, times(1)).findRecipient(1L);
   }
 
+  // 존재하지 않는 사용자 이메일 발송 차단 테스트
   @Test
-  void 존재하지_않는_사용자_이메일_발송_차단_테스트() {
+  void blocksEmailSendingToNonExistentUser() {
 
     // 1. 존재하지 않는 사용자 ID
     Long userId = 999999L;
@@ -86,8 +88,9 @@ class EmailNotificationUserTest {
       .findRecipient(userId);
   }
 
+  // 사용자 ID가 null이면 예외 발생 테스트
   @Test
-  void 사용자_ID가_null이면_예외_발생_테스트() {
+  void throwsExceptionWhenUserIdIsNull() {
 
     assertThrows(
       IllegalArgumentException.class,

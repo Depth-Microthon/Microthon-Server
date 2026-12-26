@@ -10,7 +10,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
 class EmailTemplateServiceTest {
@@ -18,9 +20,10 @@ class EmailTemplateServiceTest {
   @Autowired
   private EmailTemplateService emailTemplateService;
 
+  // 모든 알림 유형의 이메일 템플릿 생성 테스트
   @ParameterizedTest(name = "{0} 이메일 템플릿 생성 테스트")
   @EnumSource(NotificationType.class)
-  void 모든_알림_유형의_이메일_템플릿_생성_테스트(
+  void createsEmailTemplatesForAllNotificationTypes(
     NotificationType type
   ) {
     Map<String, Object> params;

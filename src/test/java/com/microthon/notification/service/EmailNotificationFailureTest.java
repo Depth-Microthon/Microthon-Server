@@ -32,8 +32,9 @@ class EmailNotificationFailureTest {
   @MockitoBean
   private EmailSender emailSender;
 
+  // 이메일 발송 실패 기록 테스트
   @Test
-  void 이메일_발송_실패_기록_테스트() {
+  void recordsEmailSendFailure() {
 
     doThrow(new EmailSendException("테스트 발송 실패", null))
       .when(emailSender)

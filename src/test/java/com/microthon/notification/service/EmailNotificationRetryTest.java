@@ -43,8 +43,9 @@ class EmailNotificationRetryTest {
   @Autowired
   private EmailNotificationService emailNotificationService;
 
+  // 이메일 재시도 성공 테스트
   @Test
-  void 이메일_재시도_성공_테스트() {
+  void retriesEmailSuccessfully() {
 
     String recipientEmail = "test@example.com";
     String dedupKey = "EMAIL_RETRY_TEST_" + UUID.randomUUID();
@@ -109,8 +110,9 @@ class EmailNotificationRetryTest {
       .send(eq(recipientEmail), anyString(), anyString());
   }
 
+  // 이메일 재시도 실패 테스트
   @Test
-  void 이메일_재시도_실패_테스트() {
+  void failsEmailRetry() {
 
     String recipientEmail = "테스트에 사용할 본인의 실제 이메일을 여기에다가 작성@example.com";
     String dedupKey = "EMAIL_RETRY_FAILURE_TEST_" + UUID.randomUUID();
@@ -175,8 +177,9 @@ class EmailNotificationRetryTest {
       .send(eq(recipientEmail), anyString(), anyString());
   }
 
+  // 이메일 10분이 지나지 않으면 재시도 하지 않는다
   @Test
-  void 이메일_10분이_지나지_않으면_재시도하지_않는다() {
+  void doesNotRetryBeforeTenMinute() {
 
     String recipientEmail = "테스트에 사용할 본인의 실제 이메일을 여기에다가 작성@example.com";
     String dedupKey = "EMAIL_RETRY_BEFORE_10MIN_" + UUID.randomUUID();
@@ -218,8 +221,9 @@ class EmailNotificationRetryTest {
       .send(anyString(), anyString(), anyString());
   }
 
+  // 이미 재시도 한 메일은 다시 재시도 하지 않는다
   @Test
-  void 이미_재시도한_메일은_다시_재시도하지_않는다() {
+  void doesNotRetryAlreadyRetriedEmail() {
 
     String recipientEmail = "테스트에 사용할 본인의 실제 이메일을 여기에다가 작성@example.com";
     String dedupKey = "EMAIL_RETRY_ALREADY_" + UUID.randomUUID();
@@ -262,8 +266,9 @@ class EmailNotificationRetryTest {
       .send(anyString(), anyString(), anyString());
   }
 
+  // 재시도 콘텐츠가 없으면 이메일을 발송하지 않는다
   @Test
-  void 재시도_콘텐츠가_없으면_이메일을_발송하지_않는다() {
+  void doesNotSendEmailWhenRetryContentIsMissing() {
 
     String recipientEmail = "테스트에 사용할 본인의 실제 이메일을 여기에다가 작성@example.com";
     String dedupKey = "EMAIL_RETRY_NO_CONTENT_" + UUID.randomUUID();

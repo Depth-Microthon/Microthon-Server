@@ -28,8 +28,9 @@ class NotificationRecipientReaderImplTest {
   @InjectMocks
   private NotificationRecipientReaderImpl recipientReader;
 
+  // 활성 사용자를 이메일 수신자로 조회한다
   @Test
-  void 활성_사용자를_이메일_수신자로_조회한다() {
+  void findsActiveUserAsEmailRecipient() {
     // given
     when(user.getStatus()).thenReturn(UserStatus.ACTIVE);
     when(userRepository.findById(1L)).thenReturn(Optional.of(user));
@@ -50,8 +51,9 @@ class NotificationRecipientReaderImplTest {
     verify(userRepository).findById(1L);
   }
 
+  // 탈퇴한 사용자는 withdrawn이 true인 수신자로 조회한다
   @Test
-  void 탈퇴한_사용자는_withdrawn이_true인_수신자로_조회한다() {
+  void findsWithdrawnUserWithWithdrawnFlag() {
     // given
     when(user.getStatus()).thenReturn(UserStatus.WITHDRAWN);
     when(userRepository.findById(1L)).thenReturn(Optional.of(user));
@@ -67,8 +69,9 @@ class NotificationRecipientReaderImplTest {
     assertThat(result.get().withdrawn()).isTrue();
   }
 
+  // 존재하지 않는 사용자는 empty를 반환한다
   @Test
-  void 존재하지_않는_사용자는_empty를_반환한다() {
+  void returnsEmptyWhenUserDoesNotExist() {
     // given
     when(userRepository.findById(999L)).thenReturn(Optional.empty());
 
@@ -79,8 +82,9 @@ class NotificationRecipientReaderImplTest {
     assertThat(result).isEmpty();
   }
 
+  // 사용자ID가 null이면 empty를 반환한다
   @Test
-  void 사용자_ID가_null이면_empty를_반환한다() {
+  void returnsEmptyWhenUserIdIsNull() {
     // when
     Optional<NotificationRecipient> result = recipientReader.findRecipient(null);
 

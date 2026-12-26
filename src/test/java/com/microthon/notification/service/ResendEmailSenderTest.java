@@ -11,8 +11,9 @@ class ResendEmailSenderTest {
   @Autowired
   private EmailSender emailSender;
 
+  // 이메일 발송 테스트
   @Test
-  void 이메일_발송_테스트() {
+  void sendsEmail() {
 
     String recipientEmail = "테스트에 사용할 본인의 실제 이메일을 여기에다가 작성@example.com";
 

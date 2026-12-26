@@ -18,8 +18,9 @@ class EmailTemplateSendTest {
   @Autowired
   private EmailNotificationService emailNotificationService;
 
+  // 대표 5개 알림 유형 실제 이메일 발송 테스트
   @Test
-  void 대표_5개_알림_유형_실제_이메일_발송_테스트()
+  void sendsEmailsForFiveRepresentativeNotificationTypes()
     throws InterruptedException {
 
     List<NotificationType> types = List.of(

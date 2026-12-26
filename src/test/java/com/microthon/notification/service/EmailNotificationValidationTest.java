@@ -23,8 +23,9 @@ class EmailNotificationValidationTest {
   @MockitoBean
   private EmailTemplateService emailTemplateService;
 
+  // 수신 이메일이 null이면 예외 발생 테스트
   @Test
-  void 수신_이메일이_null이면_예외_발생_테스트() {
+  void throwsExceptionWhenRecipientEmailIsNull() {
 
     assertThrows(
       IllegalArgumentException.class,
@@ -41,8 +42,9 @@ class EmailNotificationValidationTest {
       .send(anyString(), anyString(), anyString());
   }
 
+  // 수신 이메일이 빈 문자열이면 예외 발생 테스트
   @Test
-  void 수신_이메일이_빈_문자열이면_예외_발생_테스트() {
+  void throwsExceptionWhenRecipientEmailIsEmpty() {
 
     assertThrows(
       IllegalArgumentException.class,
@@ -59,8 +61,9 @@ class EmailNotificationValidationTest {
       .send(anyString(), anyString(), anyString());
   }
 
+  // 수신 이메일이 64자를 초과하면 예외 발생 테스트
   @Test
-  void 수신_이메일이_64자를_초과하면_예외_발생_테스트() {
+  void throwsExceptionWhenRecipientEmailExceeds64Characters() {
 
     String invalidEmail = "a".repeat(65);
 
@@ -79,8 +82,9 @@ class EmailNotificationValidationTest {
       .send(anyString(), anyString(), anyString());
   }
 
+  // 잘못된 이메일 형식이면 예외 발생 테스트
   @Test
-  void 잘못된_이메일_형식이면_예외_발생_테스트() {
+  void throwsExceptionForInvalidEmailFormat() {
 
     String[] invalidEmails = {
       "test@",
@@ -107,8 +111,9 @@ class EmailNotificationValidationTest {
       .send(anyString(), anyString(), anyString());
   }
 
+  // 정상적인 이메일 형식은 검증을 통과하는 테스트
   @Test
-  void 정상적인_이메일_형식은_검증을_통과하는_테스트() {
+  void acceptsValidEmailFormat() {
 
     String validEmail = "test@example.com";
 

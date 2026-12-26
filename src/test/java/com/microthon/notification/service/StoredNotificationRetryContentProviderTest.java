@@ -28,8 +28,9 @@ class StoredNotificationRetryContentProviderTest {
   @Autowired
   private StoredNotificationRetryContentProvider retryContentProvider;
 
+  // 이메일 템플릿 파라미터 DB 저장 및 복원 테스트
   @Test
-  void 이메일_템플릿_파라미터_DB저장_및_복원_테스트() {
+  void savesAndRestoresEmailTemplateParameters() {
 
     // 1. 테스트 데이터
     String recipientEmail = "retrytest@example.com";
@@ -83,8 +84,9 @@ class StoredNotificationRetryContentProviderTest {
     );
   }
 
+  // 인증코드와 비밀번호 재설정 토큰은 JSON에 저장하지 않는다
   @Test
-  void 인증코드와_비밀번호재설정_토큰은_JSON에_저장하지_않는다() {
+  void doesNotStoreSignupCodeOrPasswordResetTokenInJson() {
 
     String signupCode = "123456";
     String resetToken = "secret-reset-token";

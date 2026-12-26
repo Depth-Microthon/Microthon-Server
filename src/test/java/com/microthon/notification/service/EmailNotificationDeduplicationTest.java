@@ -22,8 +22,9 @@ class EmailNotificationDeduplicationTest {
   @MockitoBean
   private EmailSender emailSender;
 
+  // 동일한 이벤트는 한 번만 발송한다
   @Test
-  void 동일한_이벤트는_한번만_발송한다() {
+  void sendsDuplicateEventOnlyOnce() {
 
     String recipientEmail = "test@example.com";
 

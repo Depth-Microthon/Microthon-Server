@@ -55,7 +55,7 @@ class UserPasswordServiceTest {
 
   @Test
   @DisplayName("현재 비밀번호가 일치하면 비밀번호 변경 이벤트를 발행한다")
-  void 비밀번호변경성공_이벤트발행() {
+  void publishesPasswordChangedEventOnSuccess() {
     // given
     Long userId = 1L;
     String currentPassword = "currentPassword123!";
@@ -103,7 +103,7 @@ class UserPasswordServiceTest {
 
   @Test
   @DisplayName("현재 비밀번호가 일치하지 않으면 비밀번호 변경 이벤트를 발행하지 않는다")
-  void 비밀번호변경실패_현재비밀번호불일치() {
+  void doesNotPublishEventWhenCurrentPasswordIsIncorrect() {
     // given
     Long userId = 1L;
     String currentPassword = "wrongPassword";
@@ -139,9 +139,10 @@ class UserPasswordServiceTest {
     verify(eventPublisher, never()).publishEvent(any());
   }
 
+  // 비밀번호 변경 실패 사용자 없음
   @Test
   @DisplayName("존재하지 않는 사용자라면 비밀번호 변경 이벤트를 발행하지 않는다")
-  void 비밀번호변경실패_사용자없음() {
+  void doesNotPublishEventWhenUserDoesNotExist() {
     // given
     Long userId = 999L;
 
