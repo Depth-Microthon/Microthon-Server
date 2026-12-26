@@ -14,9 +14,11 @@ import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 
 /** 기기별 로그인 상태 */
 @Entity
+@DynamicUpdate
 @Table(
     name = "login_session",
     uniqueConstraints =
