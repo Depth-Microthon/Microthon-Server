@@ -16,13 +16,11 @@ public class EmailRetryScheduler {
   /**
    * 1분마다 실패한 이메일 발송 기록 확인
    *
-   * 최초 발송 실패 후 10분이 지난 이메일만 재시도한다.
-   * 재시도 횟수는 최대 1회로 제한한다.
+   * <p>최초 발송 실패 후 10분이 지난 이메일만 재시도한다. 재시도 횟수는 최대 1회로 제한한다.
    */
   @Scheduled(
-    initialDelayString = "${microthon.email.retry.initial-delay:60s}",
-    fixedDelayString = "${microthon.email.retry.fixed-delay:60s}"
-  )
+      initialDelayString = "${microthon.email.retry.initial-delay:60s}",
+      fixedDelayString = "${microthon.email.retry.fixed-delay:60s}")
   public void retryFailedEmails() {
     log.debug("이메일 재시도 대상 확인 시작");
 

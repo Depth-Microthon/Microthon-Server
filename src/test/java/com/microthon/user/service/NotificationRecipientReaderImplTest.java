@@ -9,7 +9,6 @@ import com.microthon.user.entity.User;
 import com.microthon.user.entity.UserStatus;
 import com.microthon.user.repository.UserRepository;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -19,14 +18,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class NotificationRecipientReaderImplTest {
 
-  @Mock
-  private UserRepository userRepository;
+  @Mock private UserRepository userRepository;
 
-  @Mock
-  private User user;
+  @Mock private User user;
 
-  @InjectMocks
-  private NotificationRecipientReaderImpl recipientReader;
+  @InjectMocks private NotificationRecipientReaderImpl recipientReader;
 
   // 활성 사용자를 이메일 수신자로 조회한다
   @Test

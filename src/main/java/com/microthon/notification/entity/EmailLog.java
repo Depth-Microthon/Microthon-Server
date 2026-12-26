@@ -1,42 +1,32 @@
 package com.microthon.notification.entity;
 
 import com.microthon.notification.enums.NotificationType;
-
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
-import jakarta.persistence.Index;
-import jakarta.persistence.Id;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
-import jakarta.persistence.Column;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.EnumType;
-
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDateTime;
 
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Table(
-  name = "email_log",
-  uniqueConstraints = {
-    @UniqueConstraint(
-      name = "uk_email_log_dedup_key",
-      columnNames = "dedup_key"
-    )
-  },
-  indexes = {
-    @Index(
-      name = "idx_email_log_retry",
-      columnList = "succeeded, retry_count, sent_at"
-    )
-  }
-)
+    name = "email_log",
+    uniqueConstraints = {
+      @UniqueConstraint(name = "uk_email_log_dedup_key", columnNames = "dedup_key")
+    },
+    indexes = {
+      @Index(name = "idx_email_log_retry", columnList = "succeeded, retry_count, sent_at")
+    })
 public class EmailLog {
 
   // 이메일 발송 기록 ID
@@ -83,14 +73,13 @@ public class EmailLog {
 
   // 최초 이메일 발송 기록 생성
   public EmailLog(
-    Long recipientUserId,
-    String recipientEmail,
-    NotificationType type,
-    Long contestId,
-    String dedupKey,
-    String templateParamsJson,
-    LocalDateTime now
-    ) {
+      Long recipientUserId,
+      String recipientEmail,
+      NotificationType type,
+      Long contestId,
+      String dedupKey,
+      String templateParamsJson,
+      LocalDateTime now) {
 
     this.recipientUserId = recipientUserId;
     this.recipientEmail = recipientEmail;

@@ -28,24 +28,18 @@ public class UserPasswordService {
   public void changePassword(Long userId, PasswordChangeRequest request) {
 
     User user =
-      userRepository
-        .findById(userId)
-        .orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND));
+        userRepository
+            .findById(userId)
+            .orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND));
 
-    if (!passwordEncoder.matches(
-      request.currentPassword(), user.getPasswordHash())) {
+    if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
       throw new BusinessException(UserErrorCode.PASSWORD_MISMATCH);
     }
 
     LocalDateTime changedAt = LocalDateTime.now(clock);
 
-    user.changePassword(
-      passwordEncoder.encode(request.newPassword()),
-      changedAt
-    );
+    user.changePassword(passwordEncoder.encode(request.newPassword()), changedAt);
 
-    eventPublisher.publishEvent(
-      new PasswordChangedEvent(userId, changedAt.toString())
-    );
+    eventPublisher.publishEvent(new PasswordChangedEvent(userId, changedAt.toString()));
   }
 }

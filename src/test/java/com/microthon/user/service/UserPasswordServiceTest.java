@@ -29,14 +29,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @ExtendWith(MockitoExtension.class)
 class UserPasswordServiceTest {
 
-  @Mock
-  private UserRepository userRepository;
+  @Mock private UserRepository userRepository;
 
-  @Mock
-  private PasswordEncoder passwordEncoder;
+  @Mock private PasswordEncoder passwordEncoder;
 
-  @Mock
-  private ApplicationEventPublisher eventPublisher;
+  @Mock private ApplicationEventPublisher eventPublisher;
 
   private Clock clock;
   private UserPasswordService userPasswordService;
@@ -45,12 +42,8 @@ class UserPasswordServiceTest {
   void setUp() {
     clock = Clock.system(ZoneId.of("Asia/Seoul"));
 
-    userPasswordService = new UserPasswordService(
-      userRepository,
-      passwordEncoder,
-      clock,
-      eventPublisher
-    );
+    userPasswordService =
+        new UserPasswordService(userRepository, passwordEncoder, clock, eventPublisher);
   }
 
   @Test
@@ -62,43 +55,31 @@ class UserPasswordServiceTest {
     String newPassword = "newPassword123!";
     String encodedPassword = "encodedNewPassword";
 
-    PasswordChangeRequest request =
-      new PasswordChangeRequest(currentPassword, newPassword);
+    PasswordChangeRequest request = new PasswordChangeRequest(currentPassword, newPassword);
 
     User user = org.mockito.Mockito.mock(User.class);
 
-    when(userRepository.findById(userId))
-      .thenReturn(Optional.of(user));
+    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
 
-    when(user.getPasswordHash())
-      .thenReturn("encodedCurrentPassword");
+    when(user.getPasswordHash()).thenReturn("encodedCurrentPassword");
 
-    when(passwordEncoder.matches(
-      currentPassword,
-      "encodedCurrentPassword"
-    )).thenReturn(true);
+    when(passwordEncoder.matches(currentPassword, "encodedCurrentPassword")).thenReturn(true);
 
-    when(passwordEncoder.encode(newPassword))
-      .thenReturn(encodedPassword);
+    when(passwordEncoder.encode(newPassword)).thenReturn(encodedPassword);
 
     // when
-    assertDoesNotThrow(
-      () -> userPasswordService.changePassword(userId, request)
-    );
+    assertDoesNotThrow(() -> userPasswordService.changePassword(userId, request));
 
     // then
-    verify(user).changePassword(
-      org.mockito.ArgumentMatchers.eq(encodedPassword),
-      any(LocalDateTime.class)
-    );
+    verify(user)
+        .changePassword(org.mockito.ArgumentMatchers.eq(encodedPassword), any(LocalDateTime.class));
 
-    verify(eventPublisher).publishEvent(
-      argThat((Object event) ->
-        event instanceof PasswordChangedEvent changedEvent
-          && changedEvent.userId().equals(userId)
-          && changedEvent.changedAt() != null
-      )
-    );
+    verify(eventPublisher)
+        .publishEvent(
+            argThat((Object event) ->
+                event instanceof PasswordChangedEvent changedEvent
+                    && changedEvent.userId().equals(userId)
+                    && changedEvent.changedAt() != null));
   }
 
   @Test
@@ -109,32 +90,21 @@ class UserPasswordServiceTest {
     String currentPassword = "wrongPassword";
     String newPassword = "newPassword123!";
 
-    PasswordChangeRequest request =
-      new PasswordChangeRequest(currentPassword, newPassword);
+    PasswordChangeRequest request = new PasswordChangeRequest(currentPassword, newPassword);
 
     User user = org.mockito.Mockito.mock(User.class);
 
-    when(userRepository.findById(userId))
-      .thenReturn(Optional.of(user));
+    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
 
-    when(user.getPasswordHash())
-      .thenReturn("encodedCurrentPassword");
+    when(user.getPasswordHash()).thenReturn("encodedCurrentPassword");
 
-    when(passwordEncoder.matches(
-      currentPassword,
-      "encodedCurrentPassword"
-    )).thenReturn(false);
+    when(passwordEncoder.matches(currentPassword, "encodedCurrentPassword")).thenReturn(false);
 
     // when & then
     assertThrows(
-      BusinessException.class,
-      () -> userPasswordService.changePassword(userId, request)
-    );
+        BusinessException.class, () -> userPasswordService.changePassword(userId, request));
 
-    verify(user, never()).changePassword(
-      any(),
-      any(LocalDateTime.class)
-    );
+    verify(user, never()).changePassword(any(), any(LocalDateTime.class));
 
     verify(eventPublisher, never()).publishEvent(any());
   }
@@ -147,19 +117,13 @@ class UserPasswordServiceTest {
     Long userId = 999L;
 
     PasswordChangeRequest request =
-      new PasswordChangeRequest(
-        "currentPassword123!",
-        "newPassword123!"
-      );
+        new PasswordChangeRequest("currentPassword123!", "newPassword123!");
 
-    when(userRepository.findById(userId))
-      .thenReturn(Optional.empty());
+    when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
     // when & then
     assertThrows(
-      BusinessException.class,
-      () -> userPasswordService.changePassword(userId, request)
-    );
+        BusinessException.class, () -> userPasswordService.changePassword(userId, request));
 
     verify(passwordEncoder, never()).matches(any(), any());
     verify(passwordEncoder, never()).encode(any());

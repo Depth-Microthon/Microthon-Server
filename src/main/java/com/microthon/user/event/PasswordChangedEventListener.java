@@ -23,30 +23,22 @@ public class PasswordChangedEventListener {
 
     try {
       notificationFacade.send(
-        event.userId(),
-        NotificationType.PASSWORD_CHANGED,
-        Map.of(
-          "eventKey", UUID.randomUUID().toString(),
+          event.userId(),
+          NotificationType.PASSWORD_CHANGED,
+          Map.of(
+              "eventKey",
+              UUID.randomUUID().toString(),
 
-          // TODO: 실제 계정 보안 확인 페이지가 준비되면 교체 예정
-          "link", "https://microthon.co.kr",
-
-          "content",
-          "Microthon 계정의 비밀번호가 변경되었습니다. 본인이 변경한 것이 아니라면 계정 보안을 확인해 주세요.",
-          "details",
-          List.of(
-            "비밀번호 변경 일시: " + event.changedAt(),
-            "본인이 변경한 것이 아니라면 계정 보안을 확인해 주세요."
-          )
-        )
-      );
+              // TODO: 실제 계정 보안 확인 페이지가 준비되면 교체 예정
+              "link",
+              "https://microthon.co.kr",
+              "content",
+              "Microthon 계정의 비밀번호가 변경되었습니다. 본인이 변경한 것이 아니라면 계정 보안을 확인해 주세요.",
+              "details",
+              List.of("비밀번호 변경 일시: " + event.changedAt(), "본인이 변경한 것이 아니라면 계정 보안을 확인해 주세요.")));
 
     } catch (Exception e) {
-      log.error(
-        "비밀번호 변경 알림 발송 처리 중 오류가 발생했습니다. userId={}",
-        event.userId(),
-        e
-      );
+      log.error("비밀번호 변경 알림 발송 처리 중 오류가 발생했습니다. userId={}", event.userId(), e);
     }
   }
 }

@@ -12,8 +12,7 @@ public class NotificationConfig {
   /**
    * 실제 사용자 조회 Reader가 등록되지 않은 경우 사용하는 기본 구현
    *
-   * 사용자 조회가 불가능하므로 사용자 대상 이메일은 발송하지 않음
-   * sendToEmail() 방식의 회원가입 인증 메일은 별도로 사용할 수 있음
+   * <p>사용자 조회가 불가능하므로 사용자 대상 이메일은 발송하지 않음 sendToEmail() 방식의 회원가입 인증 메일은 별도로 사용할 수 있음
    */
   @Bean
   @ConditionalOnMissingBean(NotificationRecipientReader.class)

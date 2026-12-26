@@ -1,4 +1,3 @@
-
 package com.microthon.auth.service;
 
 import com.microthon.notification.enums.NotificationType;
@@ -25,37 +24,29 @@ public class NotificationAuthMailSender implements AuthMailSender {
   @Override
   public void sendSignupCode(String email, String code) {
     Map<String, Object> params =
-      Map.of(
-        "eventKey", SecureTokens.hash(code),
-        "code", code,
-        "expiresIn", "5분");
+        Map.of("eventKey", SecureTokens.hash(code), "code", code, "expiresIn", "5분");
 
-    notificationFacade.sendToEmail(
-      email,
-      NotificationType.SIGNUP_CODE,
-      params);
+    notificationFacade.sendToEmail(email, NotificationType.SIGNUP_CODE, params);
   }
 
   @Override
   public void sendPasswordReset(String email, String token) {
     String link =
-      frontendBaseUrl.replaceAll("/+$", "")
-        + "/reset-password?token="
-        + URLEncoder.encode(token, StandardCharsets.UTF_8);
+        frontendBaseUrl.replaceAll("/+$", "")
+            + "/reset-password?token="
+            + URLEncoder.encode(token, StandardCharsets.UTF_8);
 
     Map<String, Object> params =
-      Map.of(
-        "eventKey", SecureTokens.hash(token),
-        "nickname", "회원",
-        "link", link,
-        "details",
-        List.of(
-          "비밀번호 재설정 링크 유효 시간: 30분",
-          "본인이 요청하지 않았다면 이 메일을 무시해주세요."));
+        Map.of(
+            "eventKey",
+            SecureTokens.hash(token),
+            "nickname",
+            "회원",
+            "link",
+            link,
+            "details",
+            List.of("비밀번호 재설정 링크 유효 시간: 30분", "본인이 요청하지 않았다면 이 메일을 무시해주세요."));
 
-    notificationFacade.sendToEmail(
-      email,
-      NotificationType.PASSWORD_RESET,
-      params);
+    notificationFacade.sendToEmail(email, NotificationType.PASSWORD_RESET, params);
   }
 }

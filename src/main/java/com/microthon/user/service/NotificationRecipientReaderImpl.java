@@ -14,8 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Notification에서 사용할 이메일 수신자 정보를 조회한다.
  *
- * User 엔티티와 UserRepository에 대한 접근은
- * user 패키지 내부에서 처리한다.
+ * <p>User 엔티티와 UserRepository에 대한 접근은 user 패키지 내부에서 처리한다.
  */
 @Service
 @Primary
@@ -31,16 +30,14 @@ public class NotificationRecipientReaderImpl implements NotificationRecipientRea
       return Optional.empty();
     }
 
-    return userRepository.findById(userId)
-      .map(NotificationRecipientReaderImpl::toRecipient);
+    return userRepository.findById(userId).map(NotificationRecipientReaderImpl::toRecipient);
   }
 
   private static NotificationRecipient toRecipient(User user) {
     return new NotificationRecipient(
-      user.getId(),
-      user.getEmail(),
-      user.getNickname(),
-      user.getStatus() == UserStatus.WITHDRAWN
-    );
+        user.getId(),
+        user.getEmail(),
+        user.getNickname(),
+        user.getStatus() == UserStatus.WITHDRAWN);
   }
 }

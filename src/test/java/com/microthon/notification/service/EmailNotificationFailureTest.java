@@ -1,48 +1,43 @@
 package com.microthon.notification.service;
 
-import com.microthon.notification.entity.EmailLog;
-import com.microthon.notification.enums.NotificationType;
-import com.microthon.notification.repository.EmailLogRepository;
-import com.microthon.notification.util.EmailDedupKeyGenerator;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+
+import com.microthon.notification.entity.EmailLog;
+import com.microthon.notification.enums.NotificationType;
+import com.microthon.notification.repository.EmailLogRepository;
+import com.microthon.notification.util.EmailDedupKeyGenerator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @SpringBootTest
 class EmailNotificationFailureTest {
 
-  @Autowired
-  private EmailNotificationService emailNotificationService;
+  @Autowired private EmailNotificationService emailNotificationService;
 
-  @Autowired
-  private EmailLogRepository emailLogRepository;
+  @Autowired private EmailLogRepository emailLogRepository;
 
-  @Autowired
-  private EmailDedupKeyGenerator dedupKeyGenerator;
+  @Autowired private EmailDedupKeyGenerator dedupKeyGenerator;
 
-  @MockitoBean
-  private EmailSender emailSender;
+  @MockitoBean private EmailSender emailSender;
 
   // 이메일 발송 실패 기록 테스트
   @Test
   void recordsEmailSendFailure() {
 
     doThrow(new EmailSendException("테스트 발송 실패", null))
-      .when(emailSender)
-      .send(anyString(), anyString(), anyString());
+        .when(emailSender)
+        .send(anyString(), anyString(), anyString());
 
     String recipientEmail = "test@example.com";
     String eventKey = "EMAIL_FAILURE_TEST_" + UUID.randomUUID();
@@ -50,47 +45,29 @@ class EmailNotificationFailureTest {
     NotificationType type = NotificationType.CONTEST_STARTED;
     Long contestId = 1L;
 
-    Map<String, Object> params = Map.of(
-      "nickname", "테스트 사용자",
-      "contestName", "마이크로톤 테스트 대회",
-      "content", "발송 실패 테스트입니다.",
-      "details", List.of(
-        "대회명: 마이크로톤 테스트 대회",
-        "진행 상태: 시작"
-      ),
-      "actionText", "대회 확인하기",
-      "link", "https://microthon.co.kr"
-    );
+    Map<String, Object> params =
+        Map.of(
+            "nickname", "테스트 사용자",
+            "contestName", "마이크로톤 테스트 대회",
+            "content", "발송 실패 테스트입니다.",
+            "details", List.of("대회명: 마이크로톤 테스트 대회", "진행 상태: 시작"),
+            "actionText", "대회 확인하기",
+            "link", "https://microthon.co.kr");
 
-    emailNotificationService.sendToEmail(
-      recipientEmail,
-      type,
-      contestId,
-      eventKey,
-      params
-    );
+    emailNotificationService.sendToEmail(recipientEmail, type, contestId, eventKey, params);
 
     // EmailSender 호출 확인
-    verify(emailSender, times(1))
-      .send(anyString(), anyString(), anyString());
+    verify(emailSender, times(1)).send(anyString(), anyString(), anyString());
 
     // 서비스와 동일한 방식으로 dedupKey 생성
-    String dedupKey = dedupKeyGenerator.generate(
-      type,
-      null,
-      recipientEmail,
-      contestId,
-      eventKey
-    );
+    String dedupKey = dedupKeyGenerator.generate(type, null, recipientEmail, contestId, eventKey);
 
     // 해당 이벤트의 발송 이력 조회
-    EmailLog emailLog = emailLogRepository.findAll()
-      .stream()
-      .filter(log -> dedupKey.equals(log.getDedupKey()))
-      .findFirst()
-      .orElseThrow(() ->
-        new AssertionError("이메일 발송 이력이 저장되지 않았습니다.")
-      );
+    EmailLog emailLog =
+        emailLogRepository.findAll().stream()
+            .filter(log -> dedupKey.equals(log.getDedupKey()))
+            .findFirst()
+            .orElseThrow(() -> new AssertionError("이메일 발송 이력이 저장되지 않았습니다."));
 
     // 실패 상태 확인
     assertFalse(emailLog.isSucceeded());

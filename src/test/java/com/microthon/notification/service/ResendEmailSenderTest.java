@@ -8,8 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 @SpringBootTest
 class ResendEmailSenderTest {
 
-  @Autowired
-  private EmailSender emailSender;
+  @Autowired private EmailSender emailSender;
 
   // 이메일 발송 테스트
   @Test
@@ -19,19 +18,16 @@ class ResendEmailSenderTest {
 
     String subject = "[Microthon] 이메일 발송 테스트";
 
-    String html = """
-                <html>
-                    <body>
-                        <h2>Microthon 이메일 테스트</h2>
-                        <p>이메일 발송이 정상적으로 이루어졌습니다.</p>
-                    </body>
-                </html>
-                """;
+    String html =
+        """
+        <html>
+            <body>
+                <h2>Microthon 이메일 테스트</h2>
+                <p>이메일 발송이 정상적으로 이루어졌습니다.</p>
+            </body>
+        </html>
+        """;
 
-    emailSender.send(
-      recipientEmail,
-      subject,
-      html
-    );
+    emailSender.send(recipientEmail, subject, html);
   }
 }
