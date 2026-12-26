@@ -9,6 +9,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -20,6 +21,7 @@ import java.util.Optional;
 public class EmailLogService {
 
   private final EmailLogRepository emailLogRepository;
+  private final Clock clock;
 
   // 새로운 이메일 발송 기록 생성
   @Transactional
@@ -39,7 +41,8 @@ public class EmailLogService {
       recipientEmail,
       type,
       contestId,
-      dedupKey
+      dedupKey,
+      LocalDateTime.now(clock)
     );
 
       // UNIQUE 충돌 예외는 이 메서드 밖으로 전달
@@ -49,32 +52,26 @@ public class EmailLogService {
   // 이메일 발송 성공 상태 저장
   @Transactional
   public void markSuccess(Long emailLogId) {
-    EmailLog emailLog = emailLogRepository.findById(emailLogId)
-      .orElseThrow(() -> new IllegalArgumentException(
-        "이메일 발송 기록을 찾을 수 없습니다."
-      ));
-
-    emailLog.markSuccess();
+    EmailLog emailLog = findRequired(emailLogId);
+    emailLog.markSuccess(LocalDateTime.now(clock));
   }
 
   // 이메일 발송 실패 상태 저장
   @Transactional
   public void markFailure(Long emailLogId) {
-    EmailLog emailLog = emailLogRepository.findById(emailLogId)
-      .orElseThrow(() -> new IllegalArgumentException(
-        "이메일 발송 기록을 찾을 수 없습니다."
-      ));
-
-    emailLog.markFailure();
+    EmailLog emailLog = findRequired(emailLogId);
+    emailLog.markFailure(LocalDateTime.now(clock));
   }
 
   // 10분 이상 지난 최초 발송 실패 기록을 조회
   @Transactional(readOnly = true)
   public List<EmailLog> findRetryTargets() {
+    LocalDateTime cutoff = LocalDateTime.now(clock).minusMinutes(10);
+
     return emailLogRepository
       .findTop100BySucceededFalseAndRetryCountAndSentAtLessThanEqualOrderBySentAtAsc(
         0,
-        LocalDateTime.now().minusMinutes(10)
+        cutoff
       );
   }
 
@@ -85,16 +82,16 @@ public class EmailLogService {
    */
   @Transactional
   public Optional<EmailLog> claimRetry(Long emailLogId) {
+    LocalDateTime cutoff = LocalDateTime.now(clock).minusMinutes(10);
+
     return emailLogRepository.findByIdForUpdate(emailLogId)
       .filter(log ->
         !log.isSucceeded()
           && log.getRetryCount() == 0
-          && !log.getSentAt().isAfter(
-            LocalDateTime.now().minusMinutes(10)
-        )
+          && !log.getSentAt().isAfter(cutoff)
       )
       .map(log -> {
-        log.markRetryAttempt();
+        log.markRetryAttempt(LocalDateTime.now(clock));
         return log;
       });
   }
@@ -103,5 +100,10 @@ public class EmailLogService {
   @Transactional(readOnly = true)
   public Optional<EmailLog> findById(Long emailLogId) {
     return emailLogRepository.findById(emailLogId);
+  }
+
+  private EmailLog findRequired(Long emailLogId) {
+    return emailLogRepository.findById(emailLogId)
+      .orElseThrow(() -> new IllegalArgumentException("이메일 발송 기록을 찾을 수 없습니다."));
   }
 }

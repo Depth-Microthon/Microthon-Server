@@ -183,6 +183,8 @@ public class EmailTemplateService {
 
   /**
    * NotificationType별 본문과 버튼 문구를 반환합니다.
+   *
+   * 본문 설명은 1~2문장으로 구성합니다.
    */
   private NotificationMessage getNotificationMessage(
     NotificationType type
@@ -536,6 +538,7 @@ public class EmailTemplateService {
 
   /**
    * 알림 유형별 본문을 출력합니다.
+   * 본문 설명은 1~2문장으로 구성합니다.
    */
   private void appendContent(
     StringBuilder html,
@@ -680,13 +683,13 @@ public class EmailTemplateService {
 
   /**
    * 이메일 제목 형식:
-   * (Microthon) 알림 제목 · 대회명
+   * [Microthon] 알림 제목 · 대회명
    */
   private String createSubject(
     String title,
     String contestName
   ) {
-    StringBuilder subject = new StringBuilder("(Microthon) ");
+    StringBuilder subject = new StringBuilder("[Microthon] ");
 
     subject.append(sanitizeSubjectValue(title));
 

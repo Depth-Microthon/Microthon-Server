@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.springframework.cglib.core.Local;
 
 import java.time.LocalDateTime;
 
@@ -51,7 +52,7 @@ public class EmailLog {
   private Long contestId;
 
   // 중복 발송 방지용 고유 키
-  @Column(name = "dedup_key", nullable = false, unique = true, length = 200)
+  @Column(name = "dedup_key", nullable = false, length = 200)
   private String dedupKey;
 
   // 이메일 발송 시각 또는 마지막 발송 시도 시각
@@ -72,7 +73,8 @@ public class EmailLog {
     String recipientEmail,
     NotificationType type,
     Long contestId,
-    String dedupKey
+    String dedupKey,
+    LocalDateTime now
     ) {
 
     this.recipientUserId = recipientUserId;
@@ -80,31 +82,31 @@ public class EmailLog {
     this.type = type;
     this.contestId = contestId;
     this.dedupKey = dedupKey;
-    this.sentAt = LocalDateTime.now();
+    this.sentAt = now;
     this.succeeded = false;
     this.retryCount = 0;
   }
 
   // 이메일 발송 성공 처리
-  public void markSuccess() {
+  public void markSuccess(LocalDateTime now) {
     this.succeeded = true;
-    this.sentAt = LocalDateTime.now();
+    this.sentAt = now;
   }
 
   // 이메일 발송 실패 처리
-  public void markFailure() {
+  public void markFailure(LocalDateTime now) {
     this.succeeded = false;
-    this.sentAt = LocalDateTime.now();
+    this.sentAt = now;
   }
 
   // 재시도 시작 처리
   // 재시도 횟수를 먼저 증가시켜 동시에 여러 번 재시도되는 것을 방지
-  public void markRetryAttempt() {
+  public void markRetryAttempt(LocalDateTime now) {
     if (this.retryCount >= 1) {
       throw new IllegalStateException("이메일 재시도 횟수를 초과했습니다.");
     }
 
     this.retryCount++;
-    this.sentAt = LocalDateTime.now();
+    this.sentAt = now;
   }
 }
