@@ -1,8 +1,10 @@
 package com.microthon.notification.service;
 
+import com.microthon.notification.provided.EmailSendException;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -10,7 +12,7 @@ import org.springframework.web.client.RestClient;
 @Component
 public class ResendEmailSender implements EmailSender {
 
-  private static final String RESEND_API_URL = "https://api.resend.com/emails";
+  private static final String RESEND_API_URL = "https://api.resend.com";
 
   private final RestClient restClient;
   private final String apiKey;
@@ -21,7 +23,16 @@ public class ResendEmailSender implements EmailSender {
     this.apiKey = apiKey;
     this.fromEmail = fromEmail;
 
-    this.restClient = RestClient.builder().baseUrl(RESEND_API_URL).build();
+    SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+
+    // 연결 타임아웃: 5초
+    requestFactory.setConnectTimeout(5_000);
+
+    // 응답 대기 타임아웃: 10초
+    requestFactory.setReadTimeout(10_000);
+
+    this.restClient =
+        RestClient.builder().baseUrl(RESEND_API_URL).requestFactory(requestFactory).build();
   }
 
   // Resend API에 이메일 발송 요청을 보냄
@@ -30,6 +41,7 @@ public class ResendEmailSender implements EmailSender {
     try {
       restClient
           .post()
+          .uri("/emails")
           .contentType(MediaType.APPLICATION_JSON)
           .header("Authorization", "Bearer " + apiKey)
           .body(new ResendEmailRequest(fromEmail, List.of(recipientEmail), subject, html))

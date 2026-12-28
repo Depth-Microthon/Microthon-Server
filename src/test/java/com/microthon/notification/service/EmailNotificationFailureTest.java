@@ -3,6 +3,7 @@ package com.microthon.notification.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
@@ -10,6 +11,7 @@ import static org.mockito.Mockito.verify;
 
 import com.microthon.notification.entity.EmailLog;
 import com.microthon.notification.enums.NotificationType;
+import com.microthon.notification.provided.EmailSendException;
 import com.microthon.notification.repository.EmailLogRepository;
 import com.microthon.notification.util.EmailDedupKeyGenerator;
 import java.util.List;
@@ -77,5 +79,34 @@ class EmailNotificationFailureTest {
 
     // 발송 시각 기록 확인
     assertNotNull(emailLog.getSentAt());
+  }
+
+  // 회원가입 인증 코드 이메일 발송 실패 시 EmailSendException을 발생시킨다
+  @Test
+  void sendSignupCodeFailureThrowsEmailSendException() {
+
+    // given
+    String email = "test@example.com";
+    String eventKey = "test-event-key";
+
+    Map<String, Object> params =
+        Map.of(
+            "eventKey", eventKey,
+            "code", "123456",
+            "expiresIn", "5분");
+
+    doThrow(new EmailSendException("Resend 발송 실패", new RuntimeException()))
+        .when(emailSender)
+        .send(anyString(), anyString(), anyString());
+
+    // when & then
+    assertThrows(
+        EmailSendException.class,
+        () ->
+            emailNotificationService.sendToEmail(
+                email, NotificationType.SIGNUP_CODE, null, eventKey, params));
+
+    // 이메일 발송 시도 확인
+    verify(emailSender).send(anyString(), anyString(), anyString());
   }
 }

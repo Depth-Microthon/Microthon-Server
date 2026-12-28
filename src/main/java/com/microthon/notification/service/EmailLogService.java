@@ -38,6 +38,7 @@ public class EmailLogService {
       Long contestId,
       String dedupKey,
       Map<String, Object> templateParams) {
+
     if (emailLogRepository.existsByDedupKey(dedupKey)) {
       return Optional.empty();
     }

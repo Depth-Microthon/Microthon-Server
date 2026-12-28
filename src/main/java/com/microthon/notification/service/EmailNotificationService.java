@@ -5,6 +5,7 @@ import com.microthon.notification.dto.NotificationRecipient;
 import com.microthon.notification.dto.RetryEmailContent;
 import com.microthon.notification.entity.EmailLog;
 import com.microthon.notification.enums.NotificationType;
+import com.microthon.notification.provided.EmailSendException;
 import com.microthon.notification.reader.NotificationRecipientReader;
 import com.microthon.notification.reader.NotificationRetryContentProvider;
 import com.microthon.notification.util.EmailDedupKeyGenerator;
@@ -146,8 +147,12 @@ public class EmailNotificationService {
           exception.getMessage(),
           exception);
 
-      // 발송 실패는 기록하고 호출 측으로 전파하지 않는다.
-      // 10분 경과 후 재시도 스케줄러가 처리한다.
+      // 회원가입 인증 코드 발송 실패는 호출 측에서 처리할 수 있도록 예외 전파
+      if (type == NotificationType.SIGNUP_CODE) {
+        throw new EmailSendException("회원가입 인증 코드 이메일 발송에 실패했습니다", exception);
+      }
+
+      // 그 외 발송 실패는 기록하고 호출 측으로 전파하지 않는다.
     }
   }
 

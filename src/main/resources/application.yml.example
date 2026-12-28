@@ -6,7 +6,7 @@ spring:
     active: local
 
   datasource:
-    url: jdbc:mysql://127.0.0.1:실행 시 할당받은 포트 번호 5자리를 여기에다가 입력/microthon
+    url: jdbc:mysql://127.0.0.1:3307/microthon
     username: microthon
     password: microthon
     driver-class-name: com.mysql.cj.jdbc.Driver

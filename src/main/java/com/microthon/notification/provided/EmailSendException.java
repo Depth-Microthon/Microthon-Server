@@ -1,4 +1,4 @@
-package com.microthon.notification.service;
+package com.microthon.notification.provided;
 
 // 이메일 발송 중 발생한 예외를 표현
 public class EmailSendException extends RuntimeException {

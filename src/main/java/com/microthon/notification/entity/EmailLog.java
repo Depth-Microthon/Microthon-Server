@@ -56,7 +56,7 @@ public class EmailLog {
   private String dedupKey;
 
   // 재시도 시 이메일 내용을 복원하기 위한 템플릿 파라미터
-  @Column(name = "template_params_json")
+  @Column(name = "template_params_json", columnDefinition = "JSON")
   private String templateParamsJson;
 
   // 이메일 발송 시각 또는 마지막 발송 시도 시각

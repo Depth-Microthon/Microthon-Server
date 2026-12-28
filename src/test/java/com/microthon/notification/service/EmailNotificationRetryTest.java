@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 import com.microthon.notification.dto.RetryEmailContent;
 import com.microthon.notification.entity.EmailLog;
 import com.microthon.notification.enums.NotificationType;
+import com.microthon.notification.provided.EmailSendException;
 import com.microthon.notification.reader.NotificationRetryContentProvider;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;

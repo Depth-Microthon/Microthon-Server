@@ -24,7 +24,7 @@ class EmailNotificationServiceTest {
 
   @Autowired private EmailLogRepository emailLogRepository;
 
-  private static final String TEST_EMAIL = "테스트에 사용할 본인의 실제 이메일을 여기에다가 작성@example.com";
+  private static final String TEST_EMAIL = "본인의 이메일 주소@example.com";
 
   // 실제 이메일 발송 및 이력 저장 테스트
   @Test

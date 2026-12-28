@@ -1,6 +1,9 @@
 package com.microthon.auth.service;
 
+import com.microthon.auth.error.AuthErrorCode;
+import com.microthon.global.error.BusinessException;
 import com.microthon.notification.enums.NotificationType;
+import com.microthon.notification.provided.EmailSendException;
 import com.microthon.notification.service.NotificationFacade;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -26,7 +29,11 @@ public class NotificationAuthMailSender implements AuthMailSender {
     Map<String, Object> params =
         Map.of("eventKey", SecureTokens.hash(code), "code", code, "expiresIn", "5분");
 
-    notificationFacade.sendToEmail(email, NotificationType.SIGNUP_CODE, params);
+    try {
+      notificationFacade.sendToEmail(email, NotificationType.SIGNUP_CODE, params);
+    } catch (EmailSendException e) {
+      throw new BusinessException(AuthErrorCode.EMAIL_NOT_SEND);
+    }
   }
 
   @Override
