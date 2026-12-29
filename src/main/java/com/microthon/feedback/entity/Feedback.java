@@ -1,0 +1,164 @@
+package com.microthon.feedback.entity;
+
+import com.microthon.feedback.enums.FeedbackStatus;
+import com.microthon.feedback.result.FinalReportResult;
+import com.microthon.feedback.result.FinalReportResultConverter;
+import com.microthon.global.type.Round;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+/** 피드백·리포트. 팀과 회차마다 하나 */
+@Entity
+@Table(
+    name = "feedback",
+    uniqueConstraints =
+        @UniqueConstraint(
+            name = "uk_feedback_team_id_round",
+            columnNames = {"team_id", "round"}),
+    indexes = {
+      @Index(name = "idx_feedback_contest_id", columnList = "contest_id"),
+      @Index(name = "idx_feedback_next_attempt_at", columnList = "next_attempt_at")
+    })
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Feedback {
+
+  /** 첫 시도 1번 + 재시도 3번 */
+  public static final int MAX_ATTEMPT_COUNT = 4;
+
+  public static final Duration RETRY_INTERVAL = Duration.ofMinutes(5);
+
+  /** 이 시간 안에 끝나지 않으면 멈춘 것으로 보고 다시 시도 */
+  public static final Duration RUNNING_TIMEOUT = Duration.ofMinutes(10);
+
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
+
+  @Column(nullable = false)
+  private Long contestId;
+
+  @Column(nullable = false)
+  private Long teamId;
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false, length = 30)
+  private Round round;
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false, length = 30)
+  private FeedbackStatus status;
+
+  /** 최종 리포트만 있음. 중간 피드백은 FeedbackPart에 저장 */
+  @Convert(converter = FinalReportResultConverter.class)
+  @Column(columnDefinition = "json")
+  private FinalReportResult resultJson;
+
+  @Column(length = 50)
+  private String model;
+
+  @Column(nullable = false)
+  private int attemptCount;
+
+  @Column(nullable = false)
+  private LocalDateTime requestedAt;
+
+  private LocalDateTime generatedAt;
+
+  /** 다음에 생성을 시도할 시각. 더 시도하지 않으면 null */
+  private LocalDateTime nextAttemptAt;
+
+  /** 회차가 마감되면 접수. 생성은 따로 실행 */
+  public static Feedback create(Long contestId, Long teamId, Round round, LocalDateTime now) {
+    Feedback feedback = new Feedback();
+    feedback.contestId = contestId;
+    feedback.teamId = teamId;
+    feedback.round = round;
+    feedback.status = FeedbackStatus.GENERATING;
+    feedback.requestedAt = now;
+    feedback.nextAttemptAt = now;
+    return feedback;
+  }
+
+  public boolean isRunnable(LocalDateTime now) {
+    return status == FeedbackStatus.GENERATING
+        && nextAttemptAt != null
+        && !nextAttemptAt.isAfter(now);
+  }
+
+  /**
+   * 생성 시작. 끝날 때까지 다른 작업이 가져가지 못하게 다음 시각을 미룸
+   *
+   * @return 이번 시도 번호. 시도를 모두 썼으면 실패로 바꾸고 0
+   */
+  public int start(LocalDateTime now) {
+    if (attemptCount >= MAX_ATTEMPT_COUNT) {
+      finish(FeedbackStatus.FAILED);
+      return 0;
+    }
+    attemptCount++;
+    nextAttemptAt = now.plus(RUNNING_TIMEOUT);
+    return attemptCount;
+  }
+
+  /**
+   * @param result 중간 피드백이면 null
+   * @return 저장했는지. 늦게 끝난 이전 시도면 false
+   */
+  public boolean complete(int attempt, FinalReportResult result, String model, LocalDateTime now) {
+    if (!isCurrentAttempt(attempt)) {
+      return false;
+    }
+    this.resultJson = result;
+    this.model = model;
+    this.generatedAt = now;
+    finish(FeedbackStatus.COMPLETED);
+    return true;
+  }
+
+  /** 읽은 자료가 부족해 생성하지 않음 */
+  public boolean completeWithoutData(int attempt) {
+    if (!isCurrentAttempt(attempt)) {
+      return false;
+    }
+    finish(FeedbackStatus.NO_DATA);
+    return true;
+  }
+
+  /** 시도가 남아 있으면 5분 뒤 다시 시도하고, 모두 썼으면 실패로 변경 */
+  public boolean fail(int attempt, LocalDateTime now) {
+    if (!isCurrentAttempt(attempt)) {
+      return false;
+    }
+    if (attemptCount >= MAX_ATTEMPT_COUNT) {
+      finish(FeedbackStatus.FAILED);
+    } else {
+      nextAttemptAt = now.plus(RETRY_INTERVAL);
+    }
+    return true;
+  }
+
+  private void finish(FeedbackStatus finishedStatus) {
+    status = finishedStatus;
+    nextAttemptAt = null;
+  }
+
+  /** 다시 시작된 뒤 늦게 끝난 이전 시도인지 확인 */
+  private boolean isCurrentAttempt(int attempt) {
+    return status == FeedbackStatus.GENERATING && attemptCount == attempt;
+  }
+}
