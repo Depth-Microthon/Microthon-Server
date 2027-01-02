@@ -1,10 +1,7 @@
 package com.microthon.feedback.entity;
 
-import com.microthon.global.type.Round;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -21,8 +18,8 @@ import lombok.NoArgsConstructor;
     name = "feedback_view",
     uniqueConstraints =
         @UniqueConstraint(
-            name = "uk_feedback_view_user_id_contest_id_view_type",
-            columnNames = {"user_id", "contest_id", "view_type"}))
+            name = "uk_feedback_view_user_id_feedback_id",
+            columnNames = {"user_id", "feedback_id"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class FeedbackView {
@@ -37,20 +34,18 @@ public class FeedbackView {
   @Column(nullable = false)
   private Long contestId;
 
-  /** FINAL이면 최종 리포트 */
-  @Enumerated(EnumType.STRING)
-  @Column(nullable = false, length = 30)
-  private Round viewType;
+  @Column(nullable = false)
+  private Long feedbackId;
 
   @Column(nullable = false)
   private LocalDateTime firstViewedAt;
 
   public static FeedbackView create(
-      Long userId, Long contestId, Round viewType, LocalDateTime now) {
+      Long userId, Long contestId, Long feedbackId, LocalDateTime now) {
     FeedbackView view = new FeedbackView();
     view.userId = userId;
     view.contestId = contestId;
-    view.viewType = viewType;
+    view.feedbackId = feedbackId;
     view.firstViewedAt = now;
     return view;
   }

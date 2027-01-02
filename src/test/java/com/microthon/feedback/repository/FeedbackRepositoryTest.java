@@ -4,11 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.microthon.feedback.entity.Feedback;
-import com.microthon.feedback.entity.FeedbackPart;
+import com.microthon.feedback.entity.LinkReadResult;
+import com.microthon.feedback.enums.FeedbackStatus;
 import com.microthon.feedback.result.FinalReportResult;
 import com.microthon.feedback.result.PartFeedbackResult;
+import com.microthon.global.link.LinkContent;
 import com.microthon.global.type.Part;
-import com.microthon.global.type.Round;
+import com.microthon.global.type.ReadStatus;
 import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -34,7 +36,7 @@ class FeedbackRepositoryTest {
           "로그인 API 테스트 작성");
 
   @Autowired private FeedbackRepository feedbackRepository;
-  @Autowired private FeedbackPartRepository feedbackPartRepository;
+  @Autowired private LinkReadResultRepository linkReadResultRepository;
   @Autowired private EntityManager entityManager;
 
   @Test
@@ -47,44 +49,94 @@ class FeedbackRepositoryTest {
             List.of(PART_RESULT),
             List.of(new FinalReportResult.Change("테스트 부족", "추가됨", "test 폴더")),
             List.of(new FinalReportResult.NextChallenge("배포 자동화", null)));
-    Feedback feedback = Feedback.create(1L, 100L, Round.FINAL, NOW);
-    feedback.complete(feedback.start(NOW), report, "test-model", NOW);
+    Feedback feedback = Feedback.createFinal(1L, 100L, NOW);
+    feedback.completeFinal(feedback.start(NOW), report, "test-model", NOW);
     feedbackRepository.save(feedback);
     flushAndClear();
 
-    Feedback found = feedbackRepository.findByTeamIdAndRound(100L, Round.FINAL).orElseThrow();
+    Feedback found =
+        feedbackRepository
+            .findByTeamIdAndRequestKey(100L, Feedback.FINAL_REQUEST_KEY)
+            .orElseThrow();
 
-    assertThat(found.getResultJson()).isEqualTo(report);
+    assertThat(found.getFinalResultJson()).isEqualTo(report);
   }
 
   @Test
-  @DisplayName("파트별 피드백을 JSON으로 저장하고 그대로 읽는다")
+  @DisplayName("중간 피드백을 JSON으로 저장하고 최근 요청부터 읽는다")
   void savePartFeedback() {
-    Feedback feedback = feedbackRepository.save(Feedback.create(1L, 101L, Round.MID1, NOW));
-    feedbackPartRepository.save(FeedbackPart.completed(feedback.getId(), Part.SERVER, PART_RESULT));
-    feedbackPartRepository.save(FeedbackPart.noReadableLink(feedback.getId(), Part.DESIGN));
+    Feedback first = Feedback.createMid(1L, 101L, Part.SERVER, 1, 10L, NOW);
+    first.completeMid(first.start(NOW), PART_RESULT, "test-model", NOW);
+    feedbackRepository.save(first);
+    feedbackRepository.save(Feedback.createMid(1L, 101L, Part.SERVER, 2, 11L, NOW));
+    feedbackRepository.save(Feedback.createMid(1L, 101L, Part.DESIGN, 1, 12L, NOW));
     flushAndClear();
 
-    assertThat(feedbackPartRepository.findByFeedbackId(feedback.getId()))
-        .extracting(FeedbackPart::getResultJson)
-        .containsExactlyInAnyOrder(PART_RESULT, null);
+    List<Feedback> found =
+        feedbackRepository.findByTeamIdAndPartOrderByRequestNoDesc(101L, Part.SERVER);
+
+    assertThat(found).extracting(Feedback::getRequestNo).containsExactly(2, 1);
+    assertThat(found.get(1).getPartResultJson()).isEqualTo(PART_RESULT);
   }
 
   @Test
-  @DisplayName("같은 팀과 회차로 두 번 접수할 수 없다")
-  void rejectDuplicate() {
-    feedbackRepository.saveAndFlush(Feedback.create(1L, 102L, Round.MID1, NOW));
+  @DisplayName("생성에 성공한 요청만 횟수로 센다")
+  void countCompleted() {
+    Feedback completed = Feedback.createMid(1L, 102L, Part.SERVER, 1, 10L, NOW);
+    completed.completeMid(completed.start(NOW), PART_RESULT, "test-model", NOW);
+    Feedback noData = Feedback.createMid(1L, 102L, Part.SERVER, 2, 10L, NOW);
+    noData.completeWithoutData(noData.start(NOW));
+    Feedback generating = Feedback.createMid(1L, 102L, Part.SERVER, 3, 10L, NOW);
+    feedbackRepository.saveAll(List.of(completed, noData, generating));
+    flushAndClear();
 
-    assertThatThrownBy(
-            () -> feedbackRepository.saveAndFlush(Feedback.create(1L, 102L, Round.MID1, NOW)))
+    assertThat(
+            feedbackRepository.countByTeamIdAndPartAndStatus(
+                102L, Part.SERVER, FeedbackStatus.COMPLETED))
+        .isEqualTo(1);
+  }
+
+  @Test
+  @DisplayName("같은 파트의 같은 순번으로 두 번 접수할 수 없다")
+  void rejectDuplicateMid() {
+    feedbackRepository.saveAndFlush(Feedback.createMid(1L, 105L, Part.SERVER, 1, 10L, NOW));
+
+    assertThatThrownBy(() ->
+            feedbackRepository.saveAndFlush(Feedback.createMid(1L, 105L, Part.SERVER, 1, 11L, NOW)))
         .isInstanceOf(DataIntegrityViolationException.class);
+  }
+
+  @Test
+  @DisplayName("최종 리포트는 팀마다 하나만 접수할 수 있다")
+  void rejectDuplicateFinal() {
+    feedbackRepository.saveAndFlush(Feedback.createFinal(1L, 106L, NOW));
+
+    assertThatThrownBy(() -> feedbackRepository.saveAndFlush(Feedback.createFinal(1L, 106L, NOW)))
+        .isInstanceOf(DataIntegrityViolationException.class);
+  }
+
+  @Test
+  @DisplayName("링크는 읽기 전에 저장하고, 읽은 뒤 결과를 기록한다")
+  void saveLinkBeforeRead() {
+    LinkReadResult link =
+        linkReadResultRepository.saveAndFlush(
+            LinkReadResult.create(107L, 1L, "https://github.com/team/repo", null));
+    assertThat(link.getReadStatus()).isNull();
+
+    link.recordRead(LinkContent.ofText("내용", false), NOW);
+    flushAndClear();
+
+    LinkReadResult found = linkReadResultRepository.findByFeedbackId(107L).getFirst();
+    assertThat(found.getUrl()).isEqualTo("https://github.com/team/repo");
+    assertThat(found.getReadStatus()).isEqualTo(ReadStatus.READ);
+    assertThat(found.getReadLength()).isEqualTo(2);
   }
 
   @Test
   @DisplayName("생성할 시각이 된 피드백만 찾는다")
   void findRunnableIds() {
-    Feedback waiting = feedbackRepository.save(Feedback.create(1L, 103L, Round.MID1, NOW));
-    Feedback running = feedbackRepository.save(Feedback.create(1L, 104L, Round.MID1, NOW));
+    Feedback waiting = feedbackRepository.save(Feedback.createFinal(1L, 103L, NOW));
+    Feedback running = feedbackRepository.save(Feedback.createFinal(1L, 104L, NOW));
     running.start(NOW);
     flushAndClear();
 

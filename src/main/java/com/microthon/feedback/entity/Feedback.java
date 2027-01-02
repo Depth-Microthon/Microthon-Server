@@ -1,9 +1,12 @@
 package com.microthon.feedback.entity;
 
 import com.microthon.feedback.enums.FeedbackStatus;
+import com.microthon.feedback.enums.FeedbackType;
 import com.microthon.feedback.result.FinalReportResult;
 import com.microthon.feedback.result.FinalReportResultConverter;
-import com.microthon.global.type.Round;
+import com.microthon.feedback.result.PartFeedbackResult;
+import com.microthon.feedback.result.PartFeedbackResultConverter;
+import com.microthon.global.type.Part;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
@@ -21,14 +24,14 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** 피드백·리포트. 팀과 회차마다 하나 */
+/** 생성 요청 하나. 파트 하나의 중간 피드백이거나 팀의 최종 리포트 */
 @Entity
 @Table(
     name = "feedback",
     uniqueConstraints =
         @UniqueConstraint(
-            name = "uk_feedback_team_id_round",
-            columnNames = {"team_id", "round"}),
+            name = "uk_feedback_team_id_request_key",
+            columnNames = {"team_id", "request_key"}),
     indexes = {
       @Index(name = "idx_feedback_contest_id", columnList = "contest_id"),
       @Index(name = "idx_feedback_next_attempt_at", columnList = "next_attempt_at")
@@ -36,6 +39,9 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Feedback {
+
+  /** 최종 리포트의 requestKey. 팀마다 하나만 저장됨 */
+  public static final String FINAL_REQUEST_KEY = "FINAL";
 
   /** 첫 시도 1번 + 재시도 3번 */
   public static final int MAX_ATTEMPT_COUNT = 4;
@@ -57,16 +63,40 @@ public class Feedback {
 
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 30)
-  private Round round;
+  private FeedbackType type;
+
+  /** 최종 리포트면 null */
+  @Enumerated(EnumType.STRING)
+  @Column(length = 30)
+  private Part part;
+
+  /** 팀의 같은 파트에서 몇 번째 요청인지. 실패한 요청도 번호를 차지함. 최종 리포트면 null */
+  private Integer requestNo;
+
+  /** 요청한 사용자. 최종 리포트면 null */
+  private Long requestedBy;
+
+  /**
+   * 같은 요청이 두 번 저장되지 않게 막는 값. 예: MID-SERVER-1, FINAL
+   *
+   * <p>MySQL 유니크 키는 null끼리 중복으로 보지 않아 part와 requestNo 대신 사용
+   */
+  @Column(nullable = false, length = 50)
+  private String requestKey;
 
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 30)
   private FeedbackStatus status;
 
-  /** 최종 리포트만 있음. 중간 피드백은 FeedbackPart에 저장 */
+  /** 중간 피드백 결과 */
+  @Convert(converter = PartFeedbackResultConverter.class)
+  @Column(columnDefinition = "json")
+  private PartFeedbackResult partResultJson;
+
+  /** 최종 리포트 결과 */
   @Convert(converter = FinalReportResultConverter.class)
   @Column(columnDefinition = "json")
-  private FinalReportResult resultJson;
+  private FinalReportResult finalResultJson;
 
   @Column(length = 50)
   private String model;
@@ -82,12 +112,33 @@ public class Feedback {
   /** 다음에 생성을 시도할 시각. 더 시도하지 않으면 null */
   private LocalDateTime nextAttemptAt;
 
-  /** 회차가 마감되면 접수. 생성은 따로 실행 */
-  public static Feedback create(Long contestId, Long teamId, Round round, LocalDateTime now) {
+  /**
+   * 팀원이 요청한 중간 피드백 접수. 생성은 따로 실행
+   *
+   * @param requestNo 팀의 같은 파트에서 몇 번째 요청인지. 1부터 시작
+   */
+  public static Feedback createMid(
+      Long contestId, Long teamId, Part part, int requestNo, Long requestedBy, LocalDateTime now) {
+    String requestKey = "MID-" + part + "-" + requestNo;
+    Feedback feedback = create(contestId, teamId, FeedbackType.MID, requestKey, now);
+    feedback.part = part;
+    feedback.requestNo = requestNo;
+    feedback.requestedBy = requestedBy;
+    return feedback;
+  }
+
+  /** 제출이 마감되면 최종 리포트 접수. 생성은 따로 실행 */
+  public static Feedback createFinal(Long contestId, Long teamId, LocalDateTime now) {
+    return create(contestId, teamId, FeedbackType.FINAL, FINAL_REQUEST_KEY, now);
+  }
+
+  private static Feedback create(
+      Long contestId, Long teamId, FeedbackType type, String requestKey, LocalDateTime now) {
     Feedback feedback = new Feedback();
     feedback.contestId = contestId;
     feedback.teamId = teamId;
-    feedback.round = round;
+    feedback.type = type;
+    feedback.requestKey = requestKey;
     feedback.status = FeedbackStatus.GENERATING;
     feedback.requestedAt = now;
     feedback.nextAttemptAt = now;
@@ -103,9 +154,12 @@ public class Feedback {
   /**
    * 생성 시작. 끝날 때까지 다른 작업이 가져가지 못하게 다음 시각을 미룸
    *
-   * @return 이번 시도 번호. 시도를 모두 썼으면 실패로 바꾸고 0
+   * @return 이번 시도 번호. 시작할 수 없으면 0. 시도를 모두 썼으면 실패로 바꾸고 0
    */
   public int start(LocalDateTime now) {
+    if (!isRunnable(now)) {
+      return 0;
+    }
     if (attemptCount >= MAX_ATTEMPT_COUNT) {
       finish(FeedbackStatus.FAILED);
       return 0;
@@ -116,17 +170,32 @@ public class Feedback {
   }
 
   /**
-   * @param result 중간 피드백이면 null
+   * 중간 피드백 저장
+   *
    * @return 저장했는지. 늦게 끝난 이전 시도면 false
    */
-  public boolean complete(int attempt, FinalReportResult result, String model, LocalDateTime now) {
+  public boolean completeMid(
+      int attempt, PartFeedbackResult result, String model, LocalDateTime now) {
     if (!isCurrentAttempt(attempt)) {
       return false;
     }
-    this.resultJson = result;
-    this.model = model;
-    this.generatedAt = now;
-    finish(FeedbackStatus.COMPLETED);
+    partResultJson = result;
+    complete(model, now);
+    return true;
+  }
+
+  /**
+   * 최종 리포트 저장
+   *
+   * @return 저장했는지. 늦게 끝난 이전 시도면 false
+   */
+  public boolean completeFinal(
+      int attempt, FinalReportResult result, String model, LocalDateTime now) {
+    if (!isCurrentAttempt(attempt)) {
+      return false;
+    }
+    finalResultJson = result;
+    complete(model, now);
     return true;
   }
 
@@ -150,6 +219,12 @@ public class Feedback {
       nextAttemptAt = now.plus(RETRY_INTERVAL);
     }
     return true;
+  }
+
+  private void complete(String usedModel, LocalDateTime now) {
+    model = usedModel;
+    generatedAt = now;
+    finish(FeedbackStatus.COMPLETED);
   }
 
   private void finish(FeedbackStatus finishedStatus) {

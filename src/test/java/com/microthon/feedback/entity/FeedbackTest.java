@@ -3,7 +3,7 @@ package com.microthon.feedback.entity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.microthon.feedback.enums.FeedbackStatus;
-import com.microthon.global.type.Round;
+import com.microthon.global.type.Part;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -12,7 +12,7 @@ class FeedbackTest {
 
   private static final LocalDateTime NOW = LocalDateTime.of(2027, 1, 4, 18, 0);
 
-  private final Feedback feedback = Feedback.create(1L, 2L, Round.MID1, NOW);
+  private final Feedback feedback = Feedback.createMid(1L, 2L, Part.SERVER, 1, 3L, NOW);
 
   @Test
   @DisplayName("접수하면 바로 생성할 수 있다")
@@ -22,11 +22,35 @@ class FeedbackTest {
   }
 
   @Test
+  @DisplayName("중간 피드백은 파트와 순번으로, 최종 리포트는 팀마다 하나로 구분한다")
+  void requestKey() {
+    Feedback finalReport = Feedback.createFinal(1L, 2L, NOW);
+
+    assertThat(feedback.getRequestKey()).isEqualTo("MID-SERVER-1");
+    assertThat(finalReport.getRequestKey()).isEqualTo("FINAL");
+    assertThat(finalReport.getPart()).isNull();
+    assertThat(finalReport.getRequestNo()).isNull();
+    assertThat(finalReport.getRequestedBy()).isNull();
+  }
+
+  @Test
+  @DisplayName("끝난 피드백은 다시 시작할 수 없다")
+  void notStartAfterFinish() {
+    feedback.completeMid(feedback.start(NOW), null, "model", NOW);
+
+    assertThat(feedback.start(NOW.plusDays(1))).isZero();
+    assertThat(feedback.getStatus()).isEqualTo(FeedbackStatus.COMPLETED);
+    assertThat(feedback.getAttemptCount()).isEqualTo(1);
+    assertThat(feedback.getNextAttemptAt()).isNull();
+  }
+
+  @Test
   @DisplayName("생성 중에는 다시 시작할 수 없고, 10분 동안 끝나지 않으면 다시 시작할 수 있다")
   void notRunnableWhileRunning() {
     feedback.start(NOW);
 
     assertThat(feedback.isRunnable(NOW.plusMinutes(9))).isFalse();
+    assertThat(feedback.start(NOW.plusMinutes(9))).isZero();
     assertThat(feedback.isRunnable(NOW.plusMinutes(10))).isTrue();
   }
 
@@ -67,9 +91,9 @@ class FeedbackTest {
     int first = feedback.start(NOW);
     int second = feedback.start(NOW.plusMinutes(10));
 
-    assertThat(feedback.complete(first, null, "model", NOW.plusMinutes(11))).isFalse();
+    assertThat(feedback.completeMid(first, null, "model", NOW.plusMinutes(11))).isFalse();
     assertThat(feedback.getStatus()).isEqualTo(FeedbackStatus.GENERATING);
-    assertThat(feedback.complete(second, null, "model", NOW.plusMinutes(12))).isTrue();
+    assertThat(feedback.completeMid(second, null, "model", NOW.plusMinutes(12))).isTrue();
     assertThat(feedback.getStatus()).isEqualTo(FeedbackStatus.COMPLETED);
   }
 
